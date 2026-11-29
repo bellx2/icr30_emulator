@@ -73,6 +73,7 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `SCILOG=DIR`、`SCIRX=hh`、`TPUDBG=1` | SCI の送受信バイトを記録 / クロック同期 SCI が受信する値 / TPU1 のアクセスを表示 |
 | `AFMUTE=0`、`AFBUSLOG=FILE` | 電子ボリュームを無視 / 電子ボリュームへ送ったバイト列を記録 |
 | `DET_SCALE=x`、`DSP_GAIN=x` | DSP に入れる FM 検波出力の倍率（既定 14）/ DSP の音声の倍率（既定 4） |
+| `AF_GAIN=x`、`SSI_GAIN=x` | 受信音の倍率（既定 4）/ 録音の再生とスピーチの倍率（既定 8） |
 | `RX_NOFAST=1` | ネイティブの高速経路を無効にします |
 | `SDLOG=1` | SD カードのコマンドと DMA 転送を表示します |
 | `DSP_THREAD=0`、`DSP_NOPOLL=1` | DSP を逐次実行 / 待ちループの畳み込みを無効にします |

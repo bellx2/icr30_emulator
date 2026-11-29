@@ -150,12 +150,16 @@ short
 audio_mix (short dsp)
 {
   static int bypass = -1;
-  static double dsp_gain = -1;
+  static double dsp_gain = -1, ssi_gain = -1, af_gain = -1;
   double a, b, o;
   if (bypass < 0)
     bypass = getenv ("AFMUTE") && !atoi (getenv ("AFMUTE"));
   if (dsp_gain < 0)
     dsp_gain = getenv ("DSP_GAIN") ? atof (getenv ("DSP_GAIN")) : 4.0;
+  if (af_gain < 0)
+    af_gain = getenv ("AF_GAIN") ? atof (getenv ("AF_GAIN")) : 4.0;
+  if (ssi_gain < 0)
+    ssi_gain = getenv ("SSI_GAIN") ? atof (getenv ("SSI_GAIN")) : 8.0;
   /* The analog FM / AM audio only passes while the noise squelch of the chain is open or the SQL key (monitor) is held. The firmware
      opens the volume of chains 2 and 1 for every beep (start-up tune, key beeps) whatever the squelch says, so without this the
      demodulated noise leaked out with each beep. sdr_audio() is still called so that its queue keeps pace */
@@ -163,8 +167,14 @@ audio_mix (short dsp)
   double an0 = sdr_audio (0), an1 = sdr_audio (1);
   a = dsp / 32768.0 * dsp_gain + (rf_open (0) || mon ? an0 : 0);
   ssi_rec_push (a);   /* the voice recorder takes the received audio before the volume, without beeps */
-  a += ssi_play_sample () + beep_sample () * 0.5;   /* playback of recordings comes through the same volume */
-  b = rf_open (1) || mon ? an1 : 0;
+  /* the received audio sounded quieter than the beeps and the playback of recordings: AF_GAIN (default 4, +12 dB; unconfirmed on
+     the real radio) is applied to it here, after the recorder tap, so that recordings keep their level */
+  a *= af_gain;
+  /* playback of recordings and the voice announcements come through the same volume. The firmware sends the announcements at
+     about -38 dBFS and sets the volume to 0x27 for them, which is barely audible with the 1 dB / step assumed here, so the SSI
+     audio is amplified by SSI_GAIN (default 8, +18 dB; the gain on the real radio is unconfirmed) */
+  a += ssi_play_sample () * ssi_gain + beep_sample () * 0.5;
+  b = (rf_open (1) || mon ? an1 : 0) * af_gain;
   o = bypass ? a + b : a * evol_gain (evol[2]) + b * evol_gain (evol[1]);
   o *= 32767.0;
   return (short) (o > 32767 ? 32767 : o < -32768 ? -32768 : o);

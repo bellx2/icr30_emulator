@@ -1,9 +1,11 @@
 /* SSI0 (0x8A500) with its two free-running DMAC channels: the voice recorder and its playback.
    The firmware sets SSI0 as a slave (the clock comes from outside), 16-bit data, and lets DMAC5 copy every received longword
    from SSIFRDR into the 4 KiB ring 0x7F000 while DMAC4 sends the ring 0x7E000 to SSIFTDR. The recorder reads the ring up to
-   DMAC5's DMDAR (0xFFEEA9C3) and writes 8 kHz 16-bit mono WAV files (the player divides the data length by 16000 bytes / s).
-   The SSI peer is not modeled: the received audio (before the volume, without beeps) is fed in at 8 kHz, and the samples the
-   firmware sends are mixed into the audio output. */
+   DMAC5's DMDAR (0xFFEEA9C3), keeps every third longword (counter 0x2643B) and writes 8 kHz 16-bit mono WAV files (the player
+   divides the data length by 16000 bytes / s), so the SSI runs at 24 kHz. Playback and the voice announcements (power key) are
+   sent the same way, each 8 kHz sample written three times.
+   The SSI peer is not modeled: the received audio (before the volume, without beeps) is fed in at 24 kHz, low-passed below 4 kHz
+   so that the firmware's plain 1-in-3 decimation does not alias, and the samples the firmware sends are mixed into the output. */
 #include <math.h>
 #include <stdatomic.h>
 #include "mem.h"
@@ -12,10 +14,10 @@
 #define SSICR 0x8a500
 #define DMAC4 0x82100            /* transmit: ring 0x7E000 -> SSIFTDR */
 #define DMAC5 0x82140            /* receive: SSIFRDR -> ring 0x7F000 */
-#define RATE 8000
+#define RATE 24000
 #define ICLK 120000000ULL
 
-/* single producer / single consumer rings between the audio thread (48 kHz) and the CPU thread (8 kHz) */
+/* single producer / single consumer rings between the audio thread (48 kHz) and the CPU thread (24 kHz) */
 #define RN 4096
 static short rec_q[RN], play_q[RN];
 static atomic_uint rec_w, rec_r, play_w, play_r;
@@ -42,7 +44,7 @@ get (short *q, atomic_uint *w, atomic_uint *r, short *v)
   return 1;
 }
 
-/* Low-pass FIR for the 48 kHz <-> 8 kHz conversions: windowed sinc, cut-off 3.6 kHz, unity gain at DC */
+/* Low-pass FIR for the 48 kHz <-> 24 kHz conversions: windowed sinc, cut-off 3.6 kHz (the recorder keeps 8 kHz), unity gain at DC */
 #define NT 64
 static double fir[NT];
 
@@ -61,7 +63,7 @@ fir_init (void)
     fir[i] /= sum;
 }
 
-/* Audio thread, every 48 kHz sample: the received audio (-1..1) is low-passed and decimated to 8 kHz for the recorder */
+/* Audio thread, every 48 kHz sample: the received audio (-1..1) is low-passed and decimated to 24 kHz for the recorder */
 void
 ssi_rec_push (double v)
 {
@@ -73,7 +75,7 @@ ssi_rec_push (double v)
     fir_init ();
   h[pos] = v;
   pos = (pos + 1) % NT;
-  if (++n < 6)
+  if (++n < 2)
     return;
   n = 0;
   for (i = 0; i < NT; i++)
@@ -82,7 +84,7 @@ ssi_rec_push (double v)
   put (rec_q, &rec_w, &rec_r, (short) (acc > 32767 ? 32767 : acc < -32768 ? -32768 : acc));
 }
 
-/* Audio thread, every 48 kHz sample: the 8 kHz samples the firmware plays, interpolated to 48 kHz (zero stuffing + the same FIR) */
+/* Audio thread, every 48 kHz sample: the 24 kHz samples the firmware plays, interpolated to 48 kHz (zero stuffing + the same FIR) */
 double
 ssi_play_sample (void)
 {
@@ -92,13 +94,13 @@ ssi_play_sample (void)
   int i;
   if (fir[0] == 0)
     fir_init ();
-  if (n++ % 6 == 0)
+  if (n++ % 2 == 0)
     {
       static short last;
       short s;
       if (get (play_q, &play_w, &play_r, &s))
 	last = s;
-      h[pos] = last / 32768.0 * 6;
+      h[pos] = last / 32768.0 * 2;
     }
   else
     h[pos] = 0;
@@ -116,7 +118,7 @@ ring_next (unsigned int a, int ara)
   return (a & ~m) | ((a + 4) & m);
 }
 
-/* CPU thread (from timers_tick): one SSI frame every 1/8000 s */
+/* CPU thread (from timers_tick): one SSI frame every 1/24000 s */
 void
 ssi_tick (unsigned long long now)
 {

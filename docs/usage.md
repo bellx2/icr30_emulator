@@ -77,6 +77,7 @@ For debugging (details are in the comments of the sources):
 | `SCILOG=DIR`, `SCIRX=hh`, `TPUDBG=1` | Log the SCI bytes / value received by a clock-synchronous SCI / print TPU1 accesses |
 | `AFMUTE=0`, `AFBUSLOG=FILE` | Ignore the electronic volume / log the bytes sent to it |
 | `DET_SCALE=x`, `DSP_GAIN=x` | Scale of the FM detector output fed to the DSP (default 14) / gain of the DSP audio (default 4) |
+| `AF_GAIN=x`, `SSI_GAIN=x` | Gain of the received audio (default 4) / of the recorder playback and voice announcements (default 8) |
 | `RX_NOFAST=1` | Turn the native fast paths off |
 | `SDLOG=1` | Print the SD commands and the DMA transfers of the SD card |
 | `DSP_THREAD=0`, `DSP_NOPOLL=1` | Run the DSP sequentially / turn idle-loop skipping off |

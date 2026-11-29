@@ -8,7 +8,13 @@ extern FILE *io_log;
 extern int periph_enabled;
 extern unsigned int watch_lo, watch_hi, rwatch_lo, rwatch_hi;
 
-int periph_is_io (unsigned int a);
+/* Whether an address is handled by the peripheral model (I/O areas, RWATCH range). Inline: it runs on every memory access */
+static inline int
+periph_is_io (unsigned int a)
+{
+  return periph_enabled
+    && ((a >= 0x80000 && a < 0x100000) || (a >= 0x7f0000 && a < 0x800000) || (a >= rwatch_lo && a <= rwatch_hi));
+}
 void periph_write8 (unsigned int a, unsigned char v);
 unsigned char periph_read8 (unsigned int a, unsigned char stored);
 

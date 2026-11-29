@@ -17,7 +17,7 @@
  
  #define E() if (trace) e()
  
-+extern int periph_is_io (unsigned int address);
++#include "periph.h"
 +extern unsigned int watch_lo, watch_hi;
 +extern void watch_hit (unsigned int address, unsigned char value);
 +extern void periph_write8 (unsigned int address, unsigned char value);

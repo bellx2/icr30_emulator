@@ -424,6 +424,7 @@ main (int argc, char **argv)
     }
   /* Environment variable BREAK=addr[,count]: dump the state each time that PC is reached (3 times by default) */
   unsigned int brk_pc = 0, brk_left = 0, brk_val = 0;
+  int debug_on;   /* any of the debugging aids below is enabled */
   int brk_reg = -1;   /* BREAK=addr,count,rN=value adds a register condition */
   if (getenv ("BREAK"))
     {
@@ -560,6 +561,7 @@ main (int argc, char **argv)
       return 2;
     }
 
+  debug_on = cov || samp || trace_from != ~0ULL || brk_left;
   for (cur_step = 0; cur_step < max_steps; cur_step++)
     {
       cur_pc = regs.r_pc;
@@ -576,28 +578,32 @@ main (int argc, char **argv)
 	      continue;
 	    }
 	}
-      if (cov)
+      /* Debugging aids (coverage, trace, PC sampling, break): one branch when none is enabled */
+      if (__builtin_expect (debug_on, 0))
 	{
-	  /* record the PCs executed for the first time, in order (ROM and RAM only) */
-	  unsigned int idx = cur_pc >= ROM_BASE ? cur_pc - ROM_BASE
-	    : cur_pc < 0x80000 ? 0x200000 + cur_pc : 0xffffffff;
-	  if (!seen_pc)
-	    seen_pc = calloc (0x280000, 1);
-	  if (idx != 0xffffffff && !seen_pc[idx])
+	  if (cov)
 	    {
-	      unsigned int prev = pc_hist[(cur_step + HIST - 1) % HIST];
-	      seen_pc[idx] = 1;
-	      fprintf (cov, "%08x %llu from %08x\n", cur_pc, cur_step, prev);
+	      /* record the PCs executed for the first time, in order (ROM and RAM only) */
+	      unsigned int idx = cur_pc >= ROM_BASE ? cur_pc - ROM_BASE
+		: cur_pc < 0x80000 ? 0x200000 + cur_pc : 0xffffffff;
+	      if (!seen_pc)
+		seen_pc = calloc (0x280000, 1);
+	      if (idx != 0xffffffff && !seen_pc[idx])
+		{
+		  unsigned int prev = pc_hist[(cur_step + HIST - 1) % HIST];
+		  seen_pc[idx] = 1;
+		  fprintf (cov, "%08x %llu from %08x\n", cur_pc, cur_step, prev);
+		}
 	    }
+	  trace = (cur_step >= trace_from);
+	  if (trace)
+	    {
+	      printf ("\n");
+	      printf ("PC %08x", cur_pc);
+	    }
+	  if (samp && cur_step % 9973 == 0)
+	    fprintf (samp, "%08x\n", cur_pc);
 	}
-      trace = (cur_step >= trace_from);
-      if (trace)
-	{
-	  printf ("\n");
-	  printf ("PC %08x", cur_pc);
-	}
-      if (samp && cur_step % 9973 == 0)
-	fprintf (samp, "%08x\n", cur_pc);
       if ((cur_step & 15) == 0)
 	{
 	  timers_tick (cur_step * cpi);
@@ -643,7 +649,7 @@ main (int argc, char **argv)
 		fprintf (stderr, "POKE %08x <= %02x at step %llu\n", pokes[k].a, pokes[k].v, cur_step);
 	      }
 	}
-      if (brk_left && cur_pc == brk_pc && (brk_reg < 0 || get_reg (brk_reg) == brk_val))
+      if (__builtin_expect (debug_on, 0) && brk_left && cur_pc == brk_pc && (brk_reg < 0 || get_reg (brk_reg) == brk_val))
 	{
 	  brk_left--;
 	  dump_state ("break");

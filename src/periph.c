@@ -49,15 +49,6 @@ static unsigned int io_index (unsigned int a)
   return 0x80000 + (a - 0x7f0000) % 0x10000;
 }
 
-int
-periph_is_io (unsigned int a)
-{
-  if (!periph_enabled)
-    return 0;
-  return (a >= 0x80000 && a < 0x100000) || (a >= 0x7f0000 && a < 0x800000)
-    || (a >= rwatch_lo && a <= rwatch_hi);
-}
-
 /* PIDR=port:val[,..] (port is decimal 0-18, val is hex) sets the port inputs. Default 0xFF */
 static unsigned char
 pidr_value (int port)

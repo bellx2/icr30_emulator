@@ -12,7 +12,7 @@ endif
 VERSION := $(shell cat VERSION)
 SIMSRC = $(GDB_SRC)/sim/rx
 SIMOBJ = $(GDB_BUILD)/sim/rx
-CFLAGS = -g -O2 -DHAVE_CONFIG_H -DCYCLE_ACCURATE -DWITH_HW=1 -DDEFAULT_INLINE=0 \
+CFLAGS = -g -O2 -DHAVE_CONFIG_H -DWITH_HW=1 -DDEFAULT_INLINE=0 \
 	-Isrc -I$(SIMOBJ) -I$(GDB_BUILD)/sim -I$(GDB_SRC)/sim -I$(GDB_SRC)/include -I$(GDB_BUILD)/bfd \
 	-I$(GDB_BUILD) -I$(SIMSRC) -I$(GDB_SRC)/sim/common \
 	-Wno-deprecated-non-prototype -DRXEMU_VERSION='"$(VERSION)"'

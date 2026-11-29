@@ -49,7 +49,7 @@ Environment variables:
 |---|---|
 | `KEYS=t:key:length,..` | Press a key at t ms for length ms (k1a to k9c, pwr, x1 to x3, g3, g6). `0:pwr:3000` is needed to boot |
 | `ENC=t:clicks,..` | Turn the dial at t ms (negative = reverse) |
-| `CPI=n` | ICLK cycles per CPU instruction (default 1; 4 is close to real time) |
+| `CPI=n` | ICLK cycles per CPU instruction (default 1; the GUI uses 4. With `--cpi 6` DCR decoding keeps up with real time, but the start-up takes longer) |
 | `POKE=step:addr:val,..` | Write a byte to CPU RAM at an instruction count (e.g. `POKE=540000000:15528:06` sets chain 0 to USB) |
 | `DSP_WAV=FILE` | Write the audio (48kHz) to a WAV |
 | `CIV_PORT=port` | Serve CI-V on tcp 127.0.0.1 |

@@ -49,7 +49,7 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 |---|---|
 | `KEYS=t:キー:長さ,..` | 時刻 t ms にキーを押し、長さ ms 後に離します（k1a〜k9c、pwr、x1〜x3、g3、g6）。起動には `0:pwr:3000` が要ります |
 | `ENC=t:クリック数,..` | 時刻 t ms にダイヤルを回します（負で逆転） |
-| `CPI=n` | CPU の 1 命令あたりの ICLK サイクル数（既定 1。4 で実時間に近づきます） |
+| `CPI=n` | CPU の 1 命令あたりの ICLK サイクル数（既定 1。GUI は 4 を使います。`--cpi 6` にすると DCR の復号が実時間に追いつきますが、起動に時間がかかります） |
 | `POKE=step:addr:val,..` | 指定の命令数で CPU の RAM に 1 バイト書きます（例: `POKE=540000000:15528:06` で系統0 を USB に） |
 | `DSP_WAV=FILE` | 音声（48kHz）を WAV に書きます |
 | `CIV_PORT=ポート` | CI-V を tcp 127.0.0.1 で待ち受けます |

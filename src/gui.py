@@ -27,6 +27,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)   # repository root: rxemu and run/ live here
 FB_W, FB_H = 128, 160
 SCALES = (1, 2, 3, 4)   # choices for the LCD display scale
+LCD_BLANK_HOLD = 0.6    # s to keep the previous screen while the firmware redraws from a blank screen
+
+
+def lcd_blank(h):
+    """True if the LCD frame (hex) is nearly blank: only a few icons left (measured: 11-36 bytes of 2560 in the 1bpp buffer)"""
+    return sum(b != 0 for b in bytes.fromhex(h)) < 160
 SPEC_W = 520            # width of the input spectrum (pixels)
 
 # Key matrix (rows 1-9 x columns a/b/c). The names are guessed from the reaction when pressed on the normal screen (blank = unconfirmed)
@@ -161,6 +167,7 @@ class App:
         self.lcd_prev = None
         self.lcd_shown = None
         self.lcd_skip = 0
+        self.lcd_blank_t = None   # when a nearly blank screen first came (None = not waiting)
         self.scale = tk.IntVar(value=args.scale)
         self.spec_on = tk.BooleanVar(value=not args.no_spec)
         self.spec_n = 0
@@ -427,12 +434,21 @@ class App:
             try:
                 # Picking up a half-drawn screen causes flicker, so the display is updated when the same content comes twice in a row.
                 # When the screen keeps changing, as with the band scope, the same content never repeats, so the latest is shown after 3 polls without an update
+                # The firmware clears the whole screen and redraws it when a call starts or ends. The redraw is slower than on the radio
+                # (0.2-0.5 s), so a nearly blank screen that replaces a drawn one is held back for up to LCD_BLANK_HOLD s
                 h = e.q["LCD"].get_nowait()
                 self.lcd_skip += 1
                 if h == self.lcd_prev or self.lcd_skip >= 3:
                     if h != self.lcd_shown:
-                        self.draw_lcd(h)
-                        self.lcd_shown = h
+                        hold = self.lcd_shown is not None and lcd_blank(h) and not lcd_blank(self.lcd_shown)
+                        if not hold:
+                            self.lcd_blank_t = None
+                        elif self.lcd_blank_t is None:
+                            self.lcd_blank_t = time.monotonic()
+                        if not hold or time.monotonic() - self.lcd_blank_t >= LCD_BLANK_HOLD:
+                            self.draw_lcd(h)
+                            self.lcd_shown = h
+                            self.lcd_blank_t = None
                     self.lcd_skip = 0
                 self.lcd_prev = h
             except queue.Empty:
@@ -597,7 +613,8 @@ def main():
     ap.add_argument("--dsp-dis", default="run/dsp/R30E113_dsp_r.dis")
     ap.add_argument("--sdr", help="signal source: IQ WAV / tcp:host:port / usb")
     ap.add_argument("--gain", type=float, help="RTL-SDR / rtl_tcp gain in dB (AGC if omitted)")
-    ap.add_argument("--cpi", type=int, default=4, help="ICLK cycles per CPU instruction (default 4)")
+    # 6 keeps up with real time while decoding DCR (4 can fall behind and drop SDR samples), but the start-up takes longer
+    ap.add_argument("--cpi", type=int, default=4, help="ICLK cycles per CPU instruction (default 4; 6 for DCR)")
     ap.add_argument("--no-spec", action="store_true", help="hide the input spectrum (also switchable under the LCD)")
     ap.add_argument("--scale", type=int, default=3, choices=SCALES, help="LCD scale (default 3; also selectable under the LCD)")
     ap.add_argument("--civ-port", type=int, help="CI-V TCP port (127.0.0.1)")

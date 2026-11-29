@@ -227,6 +227,7 @@ timers_tick (unsigned long long now)
     return;
   last_cycle += pclk * 2;
   sci_tick (now);
+  ssi_tick (now);
   for (ch = 0; ch < 6; ch++)
     if (tstr & (1 << ch))
       tpu_advance (ch, pclk);

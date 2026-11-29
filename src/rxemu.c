@@ -401,6 +401,7 @@ main (int argc, char **argv)
   const char *log_path = "io.log";
   const char *ram_dump = NULL;
   const char *ee_path = NULL;
+  const char *sd_path = NULL;   /* SD card image (-C) */
   const char *dsp_bin = NULL, *dsp_dis = NULL;
   const char *sdr_spec = NULL;
   double sdr_gain = NAN;
@@ -437,7 +438,7 @@ main (int argc, char **argv)
   unsigned char *img;
   long sz;
 
-  while ((o = getopt (argc, argv, "n:l:T:D:P:E:S:L:R:G:i")) != -1)
+  while ((o = getopt (argc, argv, "n:l:T:D:P:E:C:S:L:R:G:i")) != -1)
     switch (o)
       {
       case 'n': max_steps = strtoull (optarg, 0, 0); break;
@@ -446,6 +447,7 @@ main (int argc, char **argv)
       case 'D': ram_dump = optarg; break;
       case 'P': cov = fopen (optarg, "w"); break;
       case 'E': ee_path = optarg; break;
+      case 'C': sd_path = optarg; break;
       case 'S': dsp_bin = optarg; break;
       case 'L': dsp_dis = optarg; break;
       case 'R': sdr_spec = optarg; break;
@@ -521,6 +523,7 @@ main (int argc, char **argv)
   keys_init ();
   inject_init ();
   eeprom_init (ee_path);
+  sdhi_init (sd_path);
   if (dsp_bin && dsp_dis)
     {
       const char *e = r30dsp_init (dsp_bin, dsp_dis, getenv ("DSP_IOLOGFILE"));

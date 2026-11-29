@@ -16,6 +16,8 @@ English | [日本語](internals_ja.md)
 | `src/civ.c` | CI-V (PC link) |
 | `src/gps.c` | Built-in GPS module (NMEA from the PC clock) |
 | `src/fast.c` | Native fast paths for two heavy firmware routines |
+| `src/sdhi.c` | SD card: SDHI and an SDHC card backed by an image file, with the DMAC channel 2 that moves the blocks |
+| `src/ssi.c` | SSI0 with DMAC4 / DMAC5: audio in and out of the voice recorder (8 kHz) |
 | `src/sdr.cpp` | SDR IQ to the DSP's IF input, level / SNR measurement, analog FM / AM demodulation |
 | `src/c55/c55sim.*` | C55x instruction set simulator (from the DJ-X100 emulator, modified) |
 | `src/c55/r30dsp.*` | DSP board model (McSPI, McBSP, I2S, replacement of the voice synthesis) |
@@ -54,6 +56,13 @@ English | [日本語](internals_ja.md)
   through the electronic volume value set by the firmware. Key beeps are rebuilt from the DMAC0 transfer to the D/A.
   The analog audio of a chain only passes while its noise squelch is open or the SQL key (monitor) is held: the firmware opens the
   volume for every beep regardless of the squelch, so the demodulated noise would otherwise leak out with each beep.
+- **SD card**: the firmware's driver polls the SDHI status (no SDHI interrupts) and moves each 512-byte block with DMAC channel 2,
+  whose end is reported by the DMAC2I interrupt (vector 122). `sdhi.c` answers the commands of an SDHC card (initialization, CSD / CID,
+  single / multiple block read and write) from the image file and performs the DMA transfers itself. The radio creates its folders
+  (`IC-R30/Setting`, `Voice`, `RxLog`, `Csv` ...) at startup.
+- **Voice recorder**: the firmware runs SSI0 as a slave with free-running DMAC5 (SSIFRDR to the ring 0x7F000) and DMAC4 (the ring
+  0x7E000 to SSIFTDR), and records 8 kHz 16-bit mono WAV files. The peer of the SSI is not modeled: `ssi.c` feeds the received audio
+  (before the volume, without beeps) into the receive ring at 8 kHz and plays the transmitted samples through the volume.
 - **Tone squelch / DTCS**: the CPU detects them through the A/D (AN000), which is fed the low-passed FM detector output of chain 0.
 - **DSP**: the DSP image runs on c55sim in its own thread, following the CPU time and synchronizing at SPI exchanges. The idle super
   loop is skipped up to the next event. `DSP_THREAD=0` / `DSP_NOPOLL=1` turn these off.
@@ -92,5 +101,5 @@ About 30 to 50 million CPU instructions per second on Apple Silicon. With the CP
   `mknxdn.py` only gets DCR as far as frame sync.
 - Levels are estimates: the squelch uses the SNR in place of the noise pulse counting of the real radio, and the scale of the tone
   detector and the volume ratio between the DSP audio and the analog audio are unconfirmed on real hardware.
-- Not implemented: DMAC/DTC, SSI, RSPI, the peer of SCI6, the SD card, the GPIO lines between the CPU and the DSP, GPS satellite information.
+- Not implemented: DMAC/DTC (except the channels used by the beep, the SD card and the SSI), RSPI, the peer of SCI6, the GPIO lines between the CPU and the DSP, GPS satellite information. The SD card cannot be inserted or removed while running.
 - The mapping between the interrupt B source numbers and the IPR numbers of vectors 16-31 has not been checked against the manual.

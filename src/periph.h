@@ -62,6 +62,13 @@ int rf_open (int ch);
 short audio_mix (short dsp);
 /* keys.c: schedule a dial turn */
 void enc_at (double t_ms, int steps);
+/* sdhi.c: SD card (SDHI + DMAC channel 2) backed by an image file */
+void sdhi_init (const char *path);
+int sdhi_access (unsigned int a, int write, unsigned char v, unsigned char *out);
+/* ssi.c: SSI0 + DMAC4 / DMAC5 for the voice recorder (8 kHz) */
+void ssi_tick (unsigned long long now);
+void ssi_rec_push (double v);
+double ssi_play_sample (void);
 /* fast.c: fast paths for heavy routines. At an entry, runs it and returns the equivalent instruction count */
 unsigned int fastpath (unsigned int addr);
 /* afbus.c: start of a DMAC0 transfer (beep) */

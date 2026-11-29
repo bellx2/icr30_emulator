@@ -161,7 +161,9 @@ audio_mix (short dsp)
      demodulated noise leaked out with each beep. sdr_audio() is still called so that its queue keeps pace */
   int mon = key_down (33);
   double an0 = sdr_audio (0), an1 = sdr_audio (1);
-  a = dsp / 32768.0 * dsp_gain + (rf_open (0) || mon ? an0 : 0) + beep_sample () * 0.5;
+  a = dsp / 32768.0 * dsp_gain + (rf_open (0) || mon ? an0 : 0);
+  ssi_rec_push (a);   /* the voice recorder takes the received audio before the volume, without beeps */
+  a += ssi_play_sample () + beep_sample () * 0.5;   /* playback of recordings comes through the same volume */
   b = rf_open (1) || mon ? an1 : 0;
   o = bypass ? a + b : a * evol_gain (evol[2]) + b * evol_gain (evol[1]);
   o *= 32767.0;

@@ -60,6 +60,7 @@ make GDB_SRC=/path/to/gdb-17.2 GDB_BUILD=/path/to/build
 | `run/r113.bin` | CPU のイメージ（2 MiB。コードフラッシュ上位 0xFFE00000〜0xFFFFFFFF にそのまま置く形、ビッグエンディアン）。既定はファーム 1.13 で、Icom 公式のファームの更新ファイル `R30E113.dat` の CPU 用の領域から抽出したもの |
 | `run/dsp/R30E113_dsp.bin` | DSP（C5517）のブートイメージ。同じ `R30E113.dat` の DSP 用の領域から抽出したもの（ファーム 1.13 の DSP のバージョンは 1.03） |
 | `run/dsp/R30E113_dsp_r.dis` | DSP イメージの逆アセンブルリスト（c55sim が命令の解読に使います）。`python3 src/mkcoff.py run/dsp/R30E113_dsp.bin run/dsp` で作ります（「必要なもの」の TI のツールを使います） |
+| `run/sd.img`（任意） | microSD カードのイメージ（MBR と FAT32）。あれば挿した状態で起動します。作り方は[使い方](docs/usage_ja.md)にあります |
 | `run/ee_normal.bin` など | EEPROM（256KB）。`python3 src/mkee.py run/r113.bin run/ee_normal.bin` で、通常モードで起動するマーカー入りのものを作れます |
 
 `R30E113.dat` は、Icom が公式サイトで配布している IC-R30 のファームの更新ファイル（Ver.1.13）です。CPU 用と DSP 用の領域は実行できる形では入っていないので、抽出して実行できる形に戻してから使います。その方法はこのリポジトリでは扱いません。

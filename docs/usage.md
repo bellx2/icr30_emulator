@@ -7,7 +7,7 @@ Run the commands from the repository root. Building and the input images are cov
 ## GUI
 
 ```sh
-uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr SOURCE] [--gain dB]
+uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr SOURCE] [--gain dB] [--sd IMAGE]
 ```
 
 `SOURCE` is an IQ recording (`run/test_1304800000Hz.wav`), `tcp:host:port` (rtl_tcp) or `usb` (RTL-SDR). Without it there is no signal.
@@ -20,6 +20,11 @@ uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr SO
 - **Input spectrum**: the channel of chain 0 (before / after the channel filter), its waterfall, and the whole band of the source, updated about five times a second. `--no-spec` hides it.
 - **CI-V**: enter a hex frame (e.g. `FEFE9CE003FD`) and press "Send". `--civ-port 7374` also serves CI-V on tcp 127.0.0.1:7374.
 - **Recording**: "Record" saves the audio to `run/rec_*.wav`. "IQ record" saves the raw IQ to `run/iq_<datetime>_<centerHz>Hz.wav`, which can be played back with `--sdr`.
+- **SD card**: `run/sd.img` (or `--sd IMAGE`) is inserted as a microSD card if it exists. Settings, CSV files, receive logs and voice
+  recordings go there as on the radio. The image is a whole disk (MBR + one FAT32 partition, at least 1 GB). One way to make it on macOS:
+  `mkfile -n 2g run/sd.img`, `diskutil image attach --noMount run/sd.img`, `diskutil partitionDisk diskN MBR FAT32 R30 100%`,
+  `diskutil eject diskN`. To look at the files, close the GUI first and attach the image (`hdiutil attach -imagekey diskimage-class=CRawDiskImage run/sd.img`);
+  writing to it from the Mac while the emulator runs corrupts it.
 - **State**: the EEPROM is `run/ee_gui.bin` (created if missing; `--eeprom FILE` uses another one), so the settings persist between runs. rxemu's stderr goes to `run/gui_stderr.log`.
 - `--scale N` sets the LCD scale. `--selftest seconds` saves the LCD to `run/gui_selftest.png` and exits.
 - If Tk fails with `Can't find a usable init.tcl`, set `TCL_LIBRARY` / `TK_LIBRARY` to `lib/tcl8.6` / `lib/tk8.6` of uv's Python.
@@ -38,6 +43,7 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `-S dsp.bin -L dsp.dis` | Run the DSP on c55sim |
 | `-R source` | SDR source: `xxx_<Hz>Hz.wav` (IQ recording, looped), `tcp:host:port` (rtl_tcp), `usb` / `usb:N` (RTL-SDR) |
 | `-G dB` | Tuner gain (tuner AGC if omitted) |
+| `-C FILE` | SD card image (whole disk, MBR + FAT32), read and written in place. Without it there is no card |
 | `-D FILE` | Dump the internal RAM on stop. `python3 src/lcd.py ram.bin lcd.png` turns it into a picture of the LCD |
 | `-l FILE` | Log of the first access to each I/O register (default `io.log`) |
 | `-P FILE`, `-T N` | Record the PCs executed for the first time / trace register changes from the Nth instruction |
@@ -72,6 +78,7 @@ For debugging (details are in the comments of the sources):
 | `AFMUTE=0`, `AFBUSLOG=FILE` | Ignore the electronic volume / log the bytes sent to it |
 | `DET_SCALE=x`, `DSP_GAIN=x` | Scale of the FM detector output fed to the DSP (default 14) / gain of the DSP audio (default 4) |
 | `RX_NOFAST=1` | Turn the native fast paths off |
+| `SDLOG=1` | Print the SD commands and the DMA transfers of the SD card |
 | `DSP_THREAD=0`, `DSP_NOPOLL=1` | Run the DSP sequentially / turn idle-loop skipping off |
 | `DSP_VOCODER=1` | Use the DSP's own voice synthesis instead of mbelib / ambe2-c |
 | `DSP_RXFILE=FILE`, `DSP_IFFILE=FILE` | Feed the I2S3 receive / the IF input from a file |

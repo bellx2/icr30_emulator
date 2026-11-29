@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-11-29
+
+- SD card: `-C IMAGE` (GUI: `--sd`, default `run/sd.img`) inserts a microSD card image (MBR + FAT32). Settings, CSV files, logs and voice recordings are saved to it.
+- Voice recorder: recording and playback work (SSI0 and its DMAC channels, 8 kHz).
+- About 12% faster CPU emulation: build sim/rx without CYCLE_ACCURATE (its cycle counts were not used), inline the I/O address check, and skip the debugging aids with one branch when none is enabled. The firmware runs exactly as before.
+
 ## 0.1.1 - 2026-11-29
 
 - DCR: fix the scrambler sequence so that the EC set on the radio works for every code (EC 23121 did not decode before).

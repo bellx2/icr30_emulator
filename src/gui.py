@@ -66,6 +66,8 @@ class Emu:
             cmd += ["-R", args.sdr]
             if args.gain is not None:
                 cmd += ["-G", str(args.gain)]
+        if args.sd and os.path.exists(args.sd):
+            cmd += ["-C", args.sd]
         cmd.append(args.image)
         env = dict(os.environ, CPI=str(args.cpi))
         if args.civ_port:
@@ -614,6 +616,8 @@ def main():
     ap.add_argument("--dsp-dis", default="run/dsp/R30E113_dsp_r.dis")
     ap.add_argument("--sdr", help="signal source: IQ WAV / tcp:host:port / usb")
     ap.add_argument("--gain", type=float, help="RTL-SDR / rtl_tcp gain in dB (AGC if omitted)")
+    ap.add_argument("--sd", default=os.path.join(ROOT, "run", "sd.img"),
+                    help="SD card image (default run/sd.img; no card if the file does not exist)")
     # 6 keeps up with real time while decoding DCR (4 can fall behind and drop SDR samples), but the start-up takes longer
     ap.add_argument("--cpi", type=int, default=4, help="ICLK cycles per CPU instruction (default 4; 6 for DCR)")
     ap.add_argument("--no-spec", action="store_true", help="hide the input spectrum (also switchable under the LCD)")

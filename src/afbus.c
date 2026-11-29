@@ -128,7 +128,16 @@ beep_sample (void)
       beep_ph = -1;
       return 0;
     }
-  v = ((int) (mem_get_hi (src + 2 * ((unsigned int) ph % n)) & 0xfff) - 2048) / 2048.0;
+  /* Linear interpolation between the table samples. The table (one sine period, typically 32 samples) is played at about 67 kHz;
+     taking the nearest sample at 48 kHz made the index jump unevenly, which added aliasing products and made the beep sound harsh.
+     On the radio the D/A output is smoothed by the analog path */
+  {
+    unsigned int i = (unsigned int) ph;
+    double fr = ph - i;
+    int s0 = (int) (mem_get_hi (src + 2 * (i % n)) & 0xfff) - 2048;
+    int s1 = (int) (mem_get_hi (src + 2 * ((i + 1) % n)) & 0xfff) - 2048;
+    v = (s0 + (s1 - s0) * fr) / 2048.0;
+  }
   beep_ph = ph + fs / 48000.0;
   return v;
 }

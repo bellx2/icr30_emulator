@@ -58,7 +58,7 @@ English | [日本語](internals_ja.md)
   loop is skipped up to the next event. `DSP_THREAD=0` / `DSP_NOPOLL=1` turn these off.
 - **Voice decoding**: the synthesis stage of the DSP's vocoder does not produce speech in c55sim, so its output is replaced by
   mbelib (D-STAR) and ambe2-c (AMBE+2: DCR etc.). Bit capture, error correction and the audio path after the synthesis still run as
-  firmware. DCR scrambling (EC) is handled.
+  firmware. DCR scrambling (EC) is handled; a call the DSP reports as not scrambled (status flag without 0x20 / 0x80) plays as is even when an EC is set.
 - **Clock**: the firmware keeps time with a 100ms timer interrupt and sets it from the GPS; the emulated GPS returns the PC clock.
 - **CI-V**: frames are pushed into a receive ring of the firmware and the replies are taken from its transmit buffer. No USB /
   Bluetooth device is modeled.

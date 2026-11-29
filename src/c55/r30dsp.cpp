@@ -30,6 +30,7 @@ namespace {
 const double SYSCLK = 196.608e6;
 
 void amb_set_ec(int ec);   // the AMBE+2 replacement below (DCR scrambler code)
+void amb_set_clear(bool clear);
 
 struct Board : c55::Bus {
     c55::Cpu cpu;
@@ -166,10 +167,24 @@ struct Board : c55::Bus {
         pkt_pos = 0;
     }
 
+    // Follow the DSP->CPU DCR status 0E 63 nn 01 UC flag: scrambled calls had 0x20, 0x60 or 0x80 and a clear call 0x40, so a call without 0x20 / 0x80 is taken as clear
+    uint8_t rep[6];
+    int rep_n = 0;
+    void spi_reply(int b)
+    {
+        if (rep_n == 0 && b != 0x0E) return;
+        if (rep_n == 1 && b != 0x63) { rep_n = b == 0x0E; return; }
+        rep[rep_n++] = (uint8_t)b;
+        if (rep_n < 6) return;
+        if (rep[3] == 0x01) amb_set_clear(!(rep[5] & 0xA0));
+        rep_n = 0;
+    }
+
     int spi_xfer(int b)
     {
         spi_packet(b & 0xFF);
         int out = spi_tx;
+        spi_reply(out & 0xFF);
         spi_tx_full = false;
         spi_rx = (uint16_t)b;
         spi_rx_full = true;
@@ -288,17 +303,23 @@ void voc_hook(c55::Cpu &cpu, uint32_t addr)
 // At the entry of the per-frame (20ms) routine 0x01B408, the 72 words of soft decisions from 0x10FF (8 or more = 1, in the same order as rate 33 of the AMBE-3000R) are
 // error-corrected by ambe2-c into 49 bits, descrambled if there is a scrambler code EC, and decoded into 160 samples. At 0x01B4E6 / 0x01B50B, on return from
 // the synthesis of the first / second half (0x037432), the synthesis result 0x10AE (80 words) is overwritten.
-// Scrambling: the sequence of the LFSR x^15 + x^14 + 1 (Galois form, initial value = EC) restarts for every 80ms group, and the 49 bits of the k-th frame of
-// a group are XORed with the sequence from bit 49k on (confirmed with a recording of a real signal). EC is the value the CPU sends to the DSP in 0x0473 (overridden by the environment variable DCR_EC)
+// Scrambling: the sequence of a 15-bit LFSR (initial value = EC; output = bit 0, shift right, bit 14 <- bit 0 XOR bit 1) restarts for every 80ms group, and the 49 bits of the k-th frame of
+// a group are XORed with the sequence from bit 49k on (confirmed with recordings of real signals with EC 27144 and 23121). EC is the value the CPU sends to the DSP in 0x0473 (overridden by the environment variable DCR_EC)
 const uint32_t AMB_ENTRY = 0x01B408, AMB_SYNTH_RET0 = 0x01B4E6, AMB_SYNTH_RET1 = 0x01B50B, AMB_IN = 0x10FF, AMB_OUT = 0x10AE;
 blip25_decoder *amb = nullptr;
 int16_t amb_pcm[160];
 int amb_ec = 0, amb_k = 0;
+bool amb_clear = false;   // the DSP reported the current call as not scrambled: play it as is even if an EC is set (as a radio with EC set still hears clear calls)
 double amb_last_t = -1;
 
 void amb_set_ec(int ec)
 {
     if (!getenv("DCR_EC")) amb_ec = ec & 0x7FFF;
+}
+
+void amb_set_clear(bool clear)
+{
+    amb_clear = clear;
 }
 
 void amb_hook(c55::Cpu &cpu, uint32_t addr)
@@ -314,12 +335,11 @@ void amb_hook(c55::Cpu &cpu, uint32_t addr)
             blip25_decode_lost(amb, amb_pcm);
             return;
         }
-        if (amb_ec) {
+        if (amb_ec && !amb_clear) {
             unsigned st = (unsigned)amb_ec;
             for (int i = 0; i < 49 * (amb_k + 1); i++) {
                 int o = st & 1;
-                st >>= 1;
-                if (o) st ^= 0x6000;
+                st = (st >> 1) | (((st ^ (st >> 1)) & 1) << 14);
                 if (i >= 49 * amb_k) bits[i - 49 * amb_k] ^= (uint8_t)o;
             }
         }

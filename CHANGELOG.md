@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.1 - 2026-11-29
+
+- DCR: fix the scrambler sequence so that the EC set on the radio works for every code (EC 23121 did not decode before).
+- DCR: play calls without scrambling as is even when an EC is set.
+- SDR: measure dPMR, NXDN-VN and DCR over +/-3 kHz, so weak signals move the S-meter and open the squelch.
+- Audio: pass the analog audio only while the squelch is open or SQL is held, and interpolate the beep (no noise on beeps).
+- GUI: update the input spectrum on every second tick and scale it to the noise floor.
+- GUI: keep the previous screen for up to 0.6 s while the firmware redraws from a blank screen (the LCD blinked when a call started or ended).
+- The version is in `VERSION`; rxemu prints it at start-up and the GUI shows it in the title.
+
+## 0.1.0 - 2026-11-29
+
+- First public release of the emulator.

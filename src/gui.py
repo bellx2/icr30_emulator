@@ -158,7 +158,8 @@ class Audio:
 class App:
     def __init__(self, root, args):
         self.root, self.args = root, args
-        root.title("IC-R30 emulator")
+        with open(os.path.join(ROOT, "VERSION")) as f:
+            root.title("IC-R30 emulator " + f.read().strip())
         self.audio = Audio()
         self.emu = None
         self.wav = None

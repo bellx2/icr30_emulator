@@ -9,6 +9,8 @@ It is the IC-R30 counterpart of the [DJ-X100 emulator](https://github.com/nikach
 
 <img src="docs/screenshot.png" alt="The GUI of the emulator: LCD, keys, CI-V, signal source and input spectrum" width="720">
 
+The version is in `VERSION`, and the changes are in [CHANGELOG.md](CHANGELOG.md).
+
 This repository contains the emulator only. It does not include the IC-R30 firmware (the CPU and DSP images in runnable form)
 and does not cover how to obtain it (see "Input images" below).
 

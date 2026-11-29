@@ -8,6 +8,8 @@ DSP（TI TMS320C5517）は C55x 命令セットシミュレーター（c55sim）
 
 <img src="docs/screenshot.png" alt="操作 UI の画面（LCD、キー、CI-V、受信源、入力スペクトル）" width="720">
 
+バージョンは `VERSION` にあり、変更履歴は [CHANGELOG.md](CHANGELOG.md) にあります（英語）。
+
 このリポジトリはエミュレーターだけを含み、IC-R30 のファーム（実行できる形の CPU と DSP のイメージ）は含みません。
 
 ## 構成

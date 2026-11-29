@@ -549,6 +549,7 @@ main (int argc, char **argv)
 
   regs.r_pc = mem_get_si (0xfffffffc);
   regs.r_psw = 0;
+  fprintf (stderr, "rxemu %s\n", RXEMU_VERSION);
   fprintf (stderr, "reset vector = %08x, image %ld bytes at %08x\n",
 	   (unsigned) regs.r_pc, sz, ROM_BASE);
 

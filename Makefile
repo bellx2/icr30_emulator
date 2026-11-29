@@ -9,12 +9,13 @@ $(error GDB_BUILD is not set)
 endif
 endif
 
+VERSION := $(shell cat VERSION)
 SIMSRC = $(GDB_SRC)/sim/rx
 SIMOBJ = $(GDB_BUILD)/sim/rx
 CFLAGS = -g -O2 -DHAVE_CONFIG_H -DCYCLE_ACCURATE -DWITH_HW=1 -DDEFAULT_INLINE=0 \
 	-Isrc -I$(SIMOBJ) -I$(GDB_BUILD)/sim -I$(GDB_SRC)/sim -I$(GDB_SRC)/include -I$(GDB_BUILD)/bfd \
 	-I$(GDB_BUILD) -I$(SIMSRC) -I$(GDB_SRC)/sim/common \
-	-Wno-deprecated-non-prototype
+	-Wno-deprecated-non-prototype -DRXEMU_VERSION='"$(VERSION)"'
 
 # Unmodified upstream objects (mem.o / rx.o / main.o are replaced by ours)
 SIM_OBJS = $(addprefix $(SIMOBJ)/,fpu.o load.o misc.o syscalls.o trace.o gdb-if.o err.o)
@@ -56,7 +57,7 @@ build/%.c: $(SIMSRC)/%.c src/patches/%.c.patch
 build/%.o: build/%.c src/periph.h
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-src/%.o: src/%.c src/periph.h
+src/%.o: src/%.c src/periph.h VERSION
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:

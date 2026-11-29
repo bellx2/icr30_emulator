@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 - 2026-11-29
+
+- Firmware update: the code flash erase / program (FACI) and the software reset are emulated, so the radio's own update from the SD card works. `-F FILE` (GUI: `--flash`) keeps the code flash in a file so the update persists; the GUI restarts the emulator after the update's reset.
+
 ## 0.2.1 - 2026-11-29
 
 - Voice recorder: the SSI runs at 24 kHz as on the radio. Recordings no longer lose two thirds of the audio, and playback and the voice announcements play at the right speed.

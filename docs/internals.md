@@ -17,6 +17,7 @@ English | [日本語](internals_ja.md)
 | `src/gps.c` | Built-in GPS module (NMEA from the PC clock) |
 | `src/fast.c` | Native fast paths for two heavy firmware routines |
 | `src/sdhi.c` | SD card: SDHI and an SDHC card backed by an image file, with the DMAC channel 2 that moves the blocks |
+| `src/faci.c` | Code flash erase / program (FACI) for the firmware update, kept in a file with `-F` |
 | `src/ssi.c` | SSI0 with DMAC4 / DMAC5 (24 kHz): audio of the voice recorder, its playback and the voice announcements |
 | `src/sdr.cpp` | SDR IQ to the DSP's IF input, level / SNR measurement, analog FM / AM demodulation |
 | `src/c55/c55sim.*` | C55x instruction set simulator (from the DJ-X100 emulator, modified) |
@@ -76,6 +77,11 @@ English | [日本語](internals_ja.md)
 - **Power**: the firmware powers the radio off (power key held) by entering deep software standby (SBYCR.SSBY and DPSBYCR.DPSBY,
   then WAIT). Waking up resets the MCU and boots again, so rxemu ends the run there with the EEPROM saved, and powering on is a new
   run, which starts as a wake-up from deep standby by the power key. The firmware executes WAIT nowhere else.
+- **Firmware update**: the firmware writes the new image into the lower 2 MB of the code flash (0xFFC00000-) through the FACI
+  (commands to 0x7E0000: erase 20h D0h, program E8h n data D0h, blank check 71h D0h), then copies it over the upper 2 MB with a
+  routine run from RAM and resets with SWRR = A501h; the boot code at 0xFFFFE281 does the same copy at start-up if the copy was cut
+  short. `faci.c` performs the commands at once (FSTATR always reads ready). The software reset ends the run like a power off, and
+  `-F` carries the code flash over to the next run.
 - **Clock**: the firmware keeps time with a 100ms timer interrupt and sets it from the GPS; the emulated GPS returns the PC clock.
 - **CI-V**: frames are pushed into a receive ring of the firmware and the replies are taken from its transmit buffer. No USB /
   Bluetooth device is modeled.

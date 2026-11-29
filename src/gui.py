@@ -62,6 +62,7 @@ class Emu:
                   "CIV": queue.Queue(maxsize=200)}
         self.lock = threading.Lock()
         self.power_off = False
+        self.power_reset = False
         cmd = [os.path.join(ROOT, "rxemu"), "-i", "-l", "/dev/null", "-E", args.eeprom,
                "-S", args.dsp_bin, "-L", args.dsp_dis]
         if args.sdr:
@@ -70,6 +71,8 @@ class Emu:
                 cmd += ["-G", str(args.gain)]
         if args.sd and os.path.exists(args.sd):
             cmd += ["-C", args.sd]
+        if args.flash:
+            cmd += ["-F", args.flash]
         cmd.append(args.image)
         env = dict(os.environ, CPI=str(args.cpi))
         if args.civ_port:
@@ -88,7 +91,10 @@ class Emu:
                 break
             kind, _, rest = line.decode(errors="replace").strip().partition(" ")
             if kind == "POWER":
-                self.power_off = True   # the firmware powered the radio off (deep software standby); rxemu exits
+                # "off": the firmware powered the radio off (deep software standby). "reset": software reset (after a firmware
+                # update), which the GUI follows with a new boot. rxemu exits in both cases
+                self.power_off = rest != "reset"
+                self.power_reset = rest == "reset"
             q = self.q.get(kind)
             if q is None:
                 continue
@@ -515,6 +521,9 @@ class App:
                                         + (f"\nRecording {os.path.basename(self.rec_path)}" if self.wav else ""))
             except (queue.Empty, ValueError, IndexError):
                 pass
+        elif e and not e.alive and e.power_reset:
+            e.power_reset = False
+            self.restart()   # software reset: the MCU boots again
         elif e and not e.alive:
             if e.power_off and self.lcd_shown != LCD_OFF:
                 self.draw_lcd(LCD_OFF)   # the LCD goes blank
@@ -644,6 +653,7 @@ def main():
     ap.add_argument("--dsp-dis", default="run/dsp/R30E113_dsp_r.dis")
     ap.add_argument("--sdr", help="signal source: IQ WAV / tcp:host:port / usb")
     ap.add_argument("--gain", type=float, help="RTL-SDR / rtl_tcp gain in dB (AGC if omitted)")
+    ap.add_argument("--flash", help="keep the code flash (4 MB) in this file across runs, so a firmware update persists")
     ap.add_argument("--sd", default=os.path.join(ROOT, "run", "sd.img"),
                     help="SD card image (default run/sd.img; no card if the file does not exist)")
     # 6 keeps up with real time while decoding DCR (4 can fall behind and drop SDR samples), but the start-up takes longer

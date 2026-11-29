@@ -27,6 +27,9 @@ uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr SO
   `mkfile -n 2g run/sd.img`, `diskutil image attach --noMount run/sd.img`, `diskutil partitionDisk diskN MBR FAT32 R30 100%`,
   `diskutil eject diskN`. To look at the files, close the GUI first and attach the image (`hdiutil attach -imagekey diskimage-class=CRawDiskImage run/sd.img`);
   writing to it from the Mac while the emulator runs corrupts it.
+- **Firmware update**: with `--flash FILE` the code flash is kept in FILE, so the radio's own update (MENU > SD Card > Firmware
+  Update with a `.dat` file on the card) is written there, and the GUI restarts the emulator after the update's software reset.
+  Delete FILE (or start without `--flash`) to go back to the image.
 - **State**: the EEPROM is `run/ee_gui.bin` (created if missing; `--eeprom FILE` uses another one), so the settings persist between runs. rxemu's stderr goes to `run/gui_stderr.log`.
 - `--scale N` sets the LCD scale. `--selftest seconds` saves the LCD to `run/gui_selftest.png` and exits.
 - If Tk fails with `Can't find a usable init.tcl`, set `TCL_LIBRARY` / `TK_LIBRARY` to `lib/tcl8.6` / `lib/tk8.6` of uv's Python.
@@ -46,10 +49,11 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `-R source` | SDR source: `xxx_<Hz>Hz.wav` (IQ recording, looped), `tcp:host:port` (rtl_tcp), `usb` / `usb:N` (RTL-SDR) |
 | `-G dB` | Tuner gain (tuner AGC if omitted) |
 | `-C FILE` | SD card image (whole disk, MBR + FAT32), read and written in place. Without it there is no card |
+| `-F FILE` | Keep the code flash (4 MB, 0xFFC00000-0xFFFFFFFF) in FILE: loaded at start if it exists (it replaces the image), saved at exit, so a firmware update persists. Delete FILE to go back to the image |
 | `-D FILE` | Dump the internal RAM on stop. `python3 src/lcd.py ram.bin lcd.png` turns it into a picture of the LCD |
 | `-l FILE` | Log of the first access to each I/O register (default `io.log`) |
 | `-P FILE`, `-T N` | Record the PCs executed for the first time / trace register changes from the Nth instruction |
-| `-i` | Interactive mode, used by the GUI (`POWER off` is printed when the firmware powers the radio off): `key`, `enc`, `freq`, `civ`, `poke`, `lcd`, `audio`, `stat`, `spec`, `iqrec`, `quit` on stdin, one-line replies on stdout |
+| `-i` | Interactive mode, used by the GUI (`POWER off` is printed when the firmware powers the radio off, `POWER reset` on a software reset; the run ends in both cases): `key`, `enc`, `freq`, `civ`, `poke`, `lcd`, `audio`, `stat`, `spec`, `iqrec`, `quit` on stdin, one-line replies on stdout |
 
 Environment variables:
 
@@ -82,6 +86,7 @@ For debugging (details are in the comments of the sources):
 | `AF_GAIN=x`, `SSI_GAIN=x` | Gain of the received audio (default 4) / of the recorder playback and voice announcements (default 8) |
 | `RX_NOFAST=1` | Turn the native fast paths off |
 | `SDLOG=1` | Print the SD commands and the DMA transfers of the SD card |
+| `FACILOG=1` | Print the code flash erase / program commands |
 | `DSP_THREAD=0`, `DSP_NOPOLL=1` | Run the DSP sequentially / turn idle-loop skipping off |
 | `DSP_VOCODER=1` | Use the DSP's own voice synthesis instead of mbelib / ambe2-c |
 | `DSP_RXFILE=FILE`, `DSP_IFFILE=FILE` | Feed the I2S3 receive / the IF input from a file |

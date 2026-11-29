@@ -22,6 +22,7 @@ uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr �
 - CI-V: 16進のフレーム（例 `FEFE9CE003FD`）を入れて「Send」を押します。`--civ-port 7374` を付けると、tcp 127.0.0.1:7374 でも待ち受けます。
 - 録音: 「Record」で音声を `run/rec_*.wav` に保存します。「IQ record」は生の IQ を `run/iq_<日時>_<中心Hz>Hz.wav` に保存します。このファイルは `--sdr` でそのまま再生できます。
 - SD カード: `run/sd.img`（または `--sd イメージ`）があれば microSD カードとして挿します。設定、CSV、受信ログ、録音は実機と同じくここに保存されます。イメージはディスク全体（MBR と FAT32 のパーティション 1 つ、1 GB 以上）です。macOS では、`mkfile -n 2g run/sd.img`、`diskutil image attach --noMount run/sd.img`、`diskutil partitionDisk diskN MBR FAT32 R30 100%`、`diskutil eject diskN` の順で作れます。中身を見るときは、先に GUI を閉じてからイメージを接続します（`hdiutil attach -imagekey diskimage-class=CRawDiskImage run/sd.img`）。エミュレーターの実行中に Mac からも書き込むと、イメージが壊れます。
+- ファームの更新: `--flash FILE` を付けるとコードフラッシュを FILE に保つので、本体の更新（SD カードに `.dat` を置いて MENU > SD カード > ファームウェアアップデート）がそこに書かれ、更新の最後のソフトウェアリセットのあと GUI がエミュレーターを起動し直します。イメージに戻すときは FILE を消すか、`--flash` なしで起動します。
 - 状態: EEPROM には `run/ee_gui.bin` を使います（なければ作ります。`--eeprom FILE` で別のファイルを使います）。設定は次回の起動に引き継がれます。rxemu の標準エラーは `run/gui_stderr.log` に書き出します。
 - `--scale N` で液晶の倍率を指定します。`--selftest 秒` を付けると、指定した秒数が経った時点の LCD を `run/gui_selftest.png` に保存して終了します。
 - Tk が `Can't find a usable init.tcl` で失敗する場合は、`TCL_LIBRARY` / `TK_LIBRARY` に uv の Python の `lib/tcl8.6` / `lib/tk8.6` を指定します。
@@ -41,10 +42,11 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `-R 受信源` | SDR の受信源: `xxx_<Hz>Hz.wav`（IQ 録音、繰り返し再生）、`tcp:host:port`（rtl_tcp）、`usb` / `usb:N`（RTL-SDR） |
 | `-G dB` | チューナーゲイン（省略時はチューナー AGC） |
 | `-C FILE` | SD カードのイメージ（ディスク全体、MBR と FAT32）。そのまま読み書きします。指定しなければカードなしです |
+| `-F FILE` | コードフラッシュ（4 MB、0xFFC00000〜0xFFFFFFFF）を FILE に保ちます。起動時に FILE があれば読み込み（イメージの代わりになります）、終了時に保存するので、ファームの更新が次の起動に残ります。イメージに戻すときは FILE を消します |
 | `-D FILE` | 停止時に内蔵 RAM を書き出します。`python3 src/lcd.py ram.bin lcd.png` で LCD の画像にできます |
 | `-l FILE` | I/O レジスタの初回アクセスのログ（既定 `io.log`） |
 | `-P FILE`、`-T N` | 初めて実行した PC を記録 / N 命令目からレジスタ変化をトレース |
-| `-i` | 対話モード（操作 UI が使います。ファームが電源を切ると `POWER off` を出します）。標準入力に `key`、`enc`、`freq`、`civ`、`poke`、`lcd`、`audio`、`stat`、`spec`、`iqrec`、`quit` を送ると、標準出力に 1 行で返します |
+| `-i` | 対話モード（操作 UI が使います。ファームが電源を切ると `POWER off`、ソフトウェアリセットで `POWER reset` を出し、どちらも実行を終えます）。標準入力に `key`、`enc`、`freq`、`civ`、`poke`、`lcd`、`audio`、`stat`、`spec`、`iqrec`、`quit` を送ると、標準出力に 1 行で返します |
 
 環境変数は次のとおりです。
 
@@ -77,6 +79,7 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `AF_GAIN=x`、`SSI_GAIN=x` | 受信音の倍率（既定 4）/ 録音の再生とスピーチの倍率（既定 8） |
 | `RX_NOFAST=1` | ネイティブの高速経路を無効にします |
 | `SDLOG=1` | SD カードのコマンドと DMA 転送を表示します |
+| `FACILOG=1` | コードフラッシュの消去・書き込みのコマンドを表示します |
 | `DSP_THREAD=0`、`DSP_NOPOLL=1` | DSP を逐次実行 / 待ちループの畳み込みを無効にします |
 | `DSP_VOCODER=1` | mbelib / ambe2-c に置き換えず、DSP 自身の音声合成を使います |
 | `DSP_RXFILE=FILE`、`DSP_IFFILE=FILE` | I2S3 受信 / IF 入力をファイルから入れます |

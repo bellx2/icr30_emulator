@@ -402,6 +402,7 @@ main (int argc, char **argv)
   const char *ram_dump = NULL;
   const char *ee_path = NULL;
   const char *sd_path = NULL;   /* SD card image (-C) */
+  const char *flash_path = NULL;   /* code flash kept across runs (-F) */
   const char *dsp_bin = NULL, *dsp_dis = NULL;
   const char *sdr_spec = NULL;
   double sdr_gain = NAN;
@@ -438,7 +439,7 @@ main (int argc, char **argv)
   unsigned char *img;
   long sz;
 
-  while ((o = getopt (argc, argv, "n:l:T:D:P:E:C:S:L:R:G:i")) != -1)
+  while ((o = getopt (argc, argv, "n:l:T:D:P:E:C:F:S:L:R:G:i")) != -1)
     switch (o)
       {
       case 'n': max_steps = strtoull (optarg, 0, 0); break;
@@ -448,6 +449,7 @@ main (int argc, char **argv)
       case 'P': cov = fopen (optarg, "w"); break;
       case 'E': ee_path = optarg; break;
       case 'C': sd_path = optarg; break;
+      case 'F': flash_path = optarg; break;
       case 'S': dsp_bin = optarg; break;
       case 'L': dsp_dis = optarg; break;
       case 'R': sdr_spec = optarg; break;
@@ -500,6 +502,7 @@ main (int argc, char **argv)
   fill (0xffc00000, 0x00200000, 0xff);
   /* place the 2MB image in the upper code flash */
   mem_put_blk (ROM_BASE, img, sz);
+  faci_load (flash_path);   /* -F: the code flash (both 2 MB halves) from the previous run replaces the image */
   if (interactive)
     {
       signal (SIGTERM, on_stop_signal);
@@ -572,6 +575,7 @@ main (int argc, char **argv)
 	      fflush (stdout);
 	    }
 	  eeprom_save (ee_path);
+	  faci_save ();
 	  if (io_log)
 	    fclose (io_log);
 	  return 0;
@@ -649,6 +653,21 @@ main (int argc, char **argv)
 	break;
       if ((cur_step & 0x3fff) == 0)
 	{
+	  /* SWRR = A501h: the MCU restarts, which is a new run (the GUI starts the emulator again at once) */
+	  if (sw_reset)
+	    {
+	      dump_state ("software reset");
+	      if (interactive)
+		{
+		  puts ("POWER reset");
+		  fflush (stdout);
+		}
+	      eeprom_save (ee_path);
+	      faci_save ();
+	      if (io_log)
+		fclose (io_log);
+	      return 0;
+	    }
 	  keys_tick (cur_step * (double) cpi / 120000.0);   /* converted to ms at ICLK 120MHz */
 	  inject_tick (cur_step * (double) cpi / 120000.0);
 	  /* Advance the SDR processing in small steps and slightly ahead (10ms). The DSP comes to read the detector output and audio up to the CPU time,
@@ -699,6 +718,7 @@ main (int argc, char **argv)
   dump_state ("step limit");
   fprintf (stderr, "wait count=%llu\n", waits);
   eeprom_save (ee_path);
+  faci_save ();
   if (io_log)
     fclose (io_log);
   return 0;

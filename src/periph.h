@@ -13,7 +13,8 @@ static inline int
 periph_is_io (unsigned int a)
 {
   return periph_enabled
-    && ((a >= 0x80000 && a < 0x100000) || (a >= 0x7f0000 && a < 0x800000) || (a >= rwatch_lo && a <= rwatch_hi));
+    && ((a >= 0x80000 && a < 0x100000) || (a >= 0x7f0000 && a < 0x800000) || a == 0x7e0000 || a == 0x7e0001
+	|| (a >= rwatch_lo && a <= rwatch_hi));
 }
 void periph_write8 (unsigned int a, unsigned char v);
 unsigned char periph_read8 (unsigned int a, unsigned char stored);
@@ -62,6 +63,12 @@ int rf_open (int ch);
 short audio_mix (short dsp);
 /* keys.c: schedule a dial turn */
 void enc_at (double t_ms, int steps);
+/* faci.c: code flash erase / program for the firmware update; -F keeps the code flash in a file */
+int faci_access (unsigned int a, int write, unsigned char v, unsigned char *out);
+void faci_load (const char *path);
+void faci_save (void);
+/* periph.c: 1 once the firmware has written SWRR = A501h (software reset) */
+extern int sw_reset;
 /* sdhi.c: SD card (SDHI + DMAC channel 2) backed by an image file */
 void sdhi_init (const char *path);
 int sdhi_access (unsigned int a, int write, unsigned char v, unsigned char *out);

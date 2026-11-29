@@ -144,6 +144,9 @@ rf_port_read (int port, unsigned char v)
   return v;
 }
 
+int sw_reset;
+static unsigned char last_swrr_hi;
+
 /* Oscillator stop bits (1 = stopped). All are stopped after reset */
 static unsigned char mosccr = 1, pllcr2 = 1, hococr = 1;
 
@@ -166,6 +169,12 @@ periph_write8 (unsigned int a, unsigned char v)
   timers_access (a, 1, v, NULL);
   sci_access (a, 1, v, NULL);
   sdhi_access (a, 1, v, NULL);
+  faci_access (a, 1, v, NULL);
+  /* SWRR (0x800C2, 16 bits) = A501h: software reset, which the update uses after copying the new image */
+  if (a == 0x800c3 && v == 0x01 && last_swrr_hi == 0xa5)
+    sw_reset = 1;
+  if (a == 0x800c2)
+    last_swrr_hi = v;
   if (a == 0x8c001 || a == 0x8c021)
     eeprom_port_write (a, v); /* PORT1 PDR/PODR: I2C EEPROM */
   if (a == 0x8201c && (v & 1))
@@ -188,6 +197,7 @@ periph_read8 (unsigned int a, unsigned char stored)
   timers_access (a, 0, 0, &v);
   sci_access (a, 0, 0, &v);
   sdhi_access (a, 0, 0, &v);
+  faci_access (a, 0, 0, &v);
   switch (a)
     {
     case 0x8003c: /* OSCOVFSR: set the stabilization flag only for oscillators that are running (the sub-clock and the LOCO for the IWDT are always stable) */

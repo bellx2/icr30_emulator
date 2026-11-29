@@ -34,6 +34,8 @@ void gps_tick (unsigned long long now);
 
 int key_index (const char *name);
 void key_set (int idx, int down);
+/* keys.c: 1 while the key is held */
+int key_down (int idx);
 unsigned char keys_port_read (int port, unsigned char v);
 void keys_init (void);
 void enc_turn (int steps);
@@ -48,6 +50,8 @@ void afbus_port_write (unsigned int a, unsigned char v);
 void afbus_latch (int which, const unsigned char *b, int n);
 /* periph.c: level detection of the receiver. raw = A/D value of AN004/AN005 (10 bits), busy = the noise squelch is open */
 void rf_set (int ch, unsigned int raw, int busy);
+/* periph.c: 1 while the noise squelch of the chain is open (the SDR measured a signal, or SQL is OPEN) */
+int rf_open (int ch);
 /* afbus.c: mix the analog audio, passed through the electronic volume, into the DSP audio (I2S3, 48kHz) */
 short audio_mix (short dsp);
 /* keys.c: schedule a dial turn */

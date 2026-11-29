@@ -56,6 +56,12 @@ key_set (int idx, int down)
     pressed[idx] = down != 0;
 }
 
+int
+key_down (int idx)
+{
+  return idx >= 0 && idx < NKEYS && pressed[idx];
+}
+
 /* Bits of the selected rows (bit0-8 = rows 1-9) */
 static unsigned int
 active_rows (void)

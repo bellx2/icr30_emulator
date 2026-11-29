@@ -51,6 +51,8 @@ English | [日本語](internals_ja.md)
   according to the SQL setting of the radio (OPEN / AUTO / LEVEL 1-9).
 - **Audio**: FM, AM and WFM are demodulated by the emulator. SSB, CW and the digital modes use the audio of the DSP firmware. Both go
   through the electronic volume value set by the firmware. Key beeps are rebuilt from the DMAC0 transfer to the D/A.
+  The analog audio of a chain only passes while its noise squelch is open or the SQL key (monitor) is held: the firmware opens the
+  volume for every beep regardless of the squelch, so the demodulated noise would otherwise leak out with each beep.
 - **Tone squelch / DTCS**: the CPU detects them through the A/D (AN000), which is fed the low-passed FM detector output of chain 0.
 - **DSP**: the DSP image runs on c55sim in its own thread, following the CPU time and synchronizing at SPI exchanges. The idle super
   loop is skipped up to the next event. `DSP_THREAD=0` / `DSP_NOPOLL=1` turn these off.

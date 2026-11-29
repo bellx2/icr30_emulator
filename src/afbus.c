@@ -147,8 +147,13 @@ audio_mix (short dsp)
     bypass = getenv ("AFMUTE") && !atoi (getenv ("AFMUTE"));
   if (dsp_gain < 0)
     dsp_gain = getenv ("DSP_GAIN") ? atof (getenv ("DSP_GAIN")) : 4.0;
-  a = dsp / 32768.0 * dsp_gain + sdr_audio (0) + beep_sample () * 0.5;
-  b = sdr_audio (1);
+  /* The analog FM / AM audio only passes while the noise squelch of the chain is open or the SQL key (monitor) is held. The firmware
+     opens the volume of chains 2 and 1 for every beep (start-up tune, key beeps) whatever the squelch says, so without this the
+     demodulated noise leaked out with each beep. sdr_audio() is still called so that its queue keeps pace */
+  int mon = key_down (33);
+  double an0 = sdr_audio (0), an1 = sdr_audio (1);
+  a = dsp / 32768.0 * dsp_gain + (rf_open (0) || mon ? an0 : 0) + beep_sample () * 0.5;
+  b = rf_open (1) || mon ? an1 : 0;
   o = bypass ? a + b : a * evol_gain (evol[2]) + b * evol_gain (evol[1]);
   o *= 32767.0;
   return (short) (o > 32767 ? 32767 : o < -32768 ? -32768 : o);

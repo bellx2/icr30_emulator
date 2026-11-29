@@ -125,6 +125,12 @@ rf_set (int ch, unsigned int raw, int busy)
   rf_busy[ch] = busy;
 }
 
+int
+rf_open (int ch)
+{
+  return rf_on[ch] && rf_busy[ch];
+}
+
 static unsigned int
 rf_adc (int unit, int ch, unsigned int v)
 {

@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)   # repository root: rxemu and run/ live here
 FB_W, FB_H = 128, 160
 SCALES = (1, 2, 3, 4)   # choices for the LCD display scale
+LCD_OFF = "00" * 5120   # blank frame shown while the radio is powered off
 LCD_BLANK_HOLD = 0.6    # s to keep the previous screen while the firmware redraws from a blank screen
 
 
@@ -45,7 +46,7 @@ KEYBOARD = {"m": "k3a", "q": "k1c", "d": "k1a", "v": "k3c", "f": "k7c", "+": "x2
             "1": "k4a", "2": "k4b", "3": "k4c", "4": "k5a", "5": "k5b", "6": "k5c", "7": "k6a", "8": "k6b",
             "9": "k6c", "0": "k7b", ".": "k7a", "w": "k1b", "x": "k3b", "a": "k2a", "e": "k2c"}
 # Side keys (x1/x2 of the resistor ladder on AN120, and PG2)
-SIDE_KEYS = [("VOL− [-]", "x1"), ("VOL+ [+]", "x2"), ("SQL [l]", "sql"), ("SPEECH?", "x3")]
+SIDE_KEYS = [("VOL− [-]", "x1"), ("VOL+ [+]", "x2"), ("SQL [l]", "sql"), ("PWR", "pwr")]   # PWR: short = speech, hold = power off
 # Receive mode setting values and display names. RAM 0x15528 (chain 0; 15 = automatic by band)
 MODES = [("Auto", 15), ("FM", 0), ("FM-N", 1), ("WFM", 2), ("AM", 3), ("AM-N", 4), ("LSB", 5), ("USB", 6),
          ("CW", 7), ("CW-R", 8), ("D-STAR", 9), ("P25", 10)]
@@ -60,6 +61,7 @@ class Emu:
                   "IQREC": queue.Queue(maxsize=4), "SPEC": queue.Queue(maxsize=2),
                   "CIV": queue.Queue(maxsize=200)}
         self.lock = threading.Lock()
+        self.power_off = False
         cmd = [os.path.join(ROOT, "rxemu"), "-i", "-l", "/dev/null", "-E", args.eeprom,
                "-S", args.dsp_bin, "-L", args.dsp_dis]
         if args.sdr:
@@ -85,6 +87,8 @@ class Emu:
             if not line:
                 break
             kind, _, rest = line.decode(errors="replace").strip().partition(" ")
+            if kind == "POWER":
+                self.power_off = True   # the firmware powered the radio off (deep software standby); rxemu exits
             q = self.q.get(kind)
             if q is None:
                 continue
@@ -171,6 +175,7 @@ class App:
         self.lcd_shown = None
         self.lcd_skip = 0
         self.lcd_blank_t = None   # when a nearly blank screen first came (None = not waiting)
+        self.pwr_restarting = False   # the power key press started the emulator again (its release is not sent)
         self.scale = tk.IntVar(value=args.scale)
         self.spec_on = tk.BooleanVar(value=not args.no_spec)
         self.spec_n = 0
@@ -251,8 +256,12 @@ class App:
         sk = ttk.Frame(kp)
         sk.grid(row=8, column=0, columnspan=3, pady=3)
         for txt, name in SIDE_KEYS:
-            b = tk.Button(sk, text=txt, width=9)
+            b = tk.Button(sk, text=txt, width=max(9, len(txt)))
             b.pack(side="left", padx=1)
+            if name == "pwr":
+                b.bind("<ButtonPress-1>", lambda ev: self.pwr_press())
+                b.bind("<ButtonRelease-1>", lambda ev: self.pwr_release())
+                continue
             b.bind("<ButtonPress-1>", lambda ev, n=name: self.key(n, 1))
             b.bind("<ButtonRelease-1>", lambda ev, n=name: self.key(n, 0))
         dl = ttk.Frame(kp)
@@ -351,6 +360,22 @@ class App:
         self.start()
 
     # ---- Operations ----
+    # Power key: passed to the radio while held (short = voice announcement, held = the firmware powers off). The power off is
+    # deep software standby, which ends rxemu with the EEPROM saved; powering on wakes the MCU through a reset, which is a new run,
+    # so a press while the radio is off starts the emulator again (start() holds the key for the boot)
+    def pwr_press(self):
+        if self.emu and not self.emu.alive and self.emu.power_off:
+            self.pwr_restarting = True
+            self.restart()
+        else:
+            self.key("pwr", 1)
+
+    def pwr_release(self):
+        if self.pwr_restarting:
+            self.pwr_restarting = False   # the boot keeps the key held by itself
+        else:
+            self.key("pwr", 0)
+
     def key(self, name, down):
         if self.emu:
             self.emu.send(f"key {name} {down}")
@@ -491,7 +516,10 @@ class App:
             except (queue.Empty, ValueError, IndexError):
                 pass
         elif e and not e.alive:
-            self.status.config(text="rxemu exited (see run/gui_stderr.log)")
+            if e.power_off and self.lcd_shown != LCD_OFF:
+                self.draw_lcd(LCD_OFF)   # the LCD goes blank
+                self.lcd_shown = LCD_OFF
+            self.status.config(text="Power off (press PWR to power on)" if e.power_off else "rxemu exited (see run/gui_stderr.log)")
         self.root.after(100, self.tick)
 
     # ---- Input spectrum ----

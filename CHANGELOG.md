@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-11-29
+
+- Voice recorder: the SSI runs at 24 kHz as on the radio. Recordings no longer lose two thirds of the audio, and playback and the voice announcements play at the right speed.
+- Power: the power key gives the voice announcement (GUI: PWR), holding it powers the radio off (rxemu saves the EEPROM and exits), and PWR powers it on again. The run used to stop with an error at power off.
+- Audio: the received audio is 4 times and the SSI audio (playback, announcements) 8 times louder (`AF_GAIN`, `SSI_GAIN`).
+
 ## 0.2.0 - 2026-11-29
 
 - SD card: `-C IMAGE` (GUI: `--sd`, default `run/sd.img`) inserts a microSD card image (MBR + FAT32). Settings, CSV files, logs and voice recordings are saved to it.

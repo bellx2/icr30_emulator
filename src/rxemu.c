@@ -560,6 +560,22 @@ main (int argc, char **argv)
   rc = setjmp (decode_jmp_buf);
   if (rc != 0)
     {
+      /* sim/rx leaves through here on WAIT. The firmware only executes WAIT to power the radio off (power key held, 0xFFEA7E14):
+         SBYCR.SSBY and DPSBYCR.DPSBY are set, so it is deep software standby. Waking up resets the MCU and boots again, which is
+         what a new run does, so the run ends here with the EEPROM saved. The GUI starts the emulator again on the power key */
+      if (RX_STOPPED (rc) && RX_STOP_SIG (rc) == 0 && (mem_get_hi (0x8000c) & 0x8000) && (mem_get_qi (0x8c280) & 0x80))
+	{
+	  dump_state ("deep software standby (power off)");   /* also stops the DSP thread */
+	  if (interactive)
+	    {
+	      puts ("POWER off");
+	      fflush (stdout);
+	    }
+	  eeprom_save (ee_path);
+	  if (io_log)
+	    fclose (io_log);
+	  return 0;
+	}
       dump_state ("longjmp");
       return 2;
     }

@@ -13,6 +13,7 @@ uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr �
 受信源には IQ 録音（`run/test_1304800000Hz.wav`）、`tcp:host:port`（rtl_tcp）、`usb`（RTL-SDR）のどれかを指定します。指定しなければ無信号になります。
 
 - キー: 実機と同じ配置で、マウスで押している間だけ押下になります。電源キーは起動時に操作 UI が自動で押します。
+- 電源: PWR は電源キーです。短く押すとスピーチ、長く押すと電源が切れます（rxemu は EEPROM を保存して終了し、LCD が消えます）。電源が切れているときに PWR を押すと電源が入ります（エミュレーターを起動し直します）。
   キーボード: 0〜9 と . = テンキー、f = F-INP、m = MENU/ENTER、q = QUICK、d = MAIN/DUAL、v = VFO/MR、w / x = ▲ / ▼、a / e = ◀ / ▶、+ / - = VOL、l = SQL。
 - ダイヤル: ◀◀ ◀ ▶ ▶▶ ボタン、LCD 上のマウスホイール、←/→ キーで回します。
 - モード: MODE キーを押し、ダイヤルで選んで、もう一度 MODE キーを押します。「Mode」欄は系統0 の設定値を直接書き換えます。D-STAR は MODE キーで選ぶ必要があります。
@@ -43,7 +44,7 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `-D FILE` | 停止時に内蔵 RAM を書き出します。`python3 src/lcd.py ram.bin lcd.png` で LCD の画像にできます |
 | `-l FILE` | I/O レジスタの初回アクセスのログ（既定 `io.log`） |
 | `-P FILE`、`-T N` | 初めて実行した PC を記録 / N 命令目からレジスタ変化をトレース |
-| `-i` | 対話モード（操作 UI が使います）。標準入力に `key`、`enc`、`freq`、`civ`、`poke`、`lcd`、`audio`、`stat`、`spec`、`iqrec`、`quit` を送ると、標準出力に 1 行で返します |
+| `-i` | 対話モード（操作 UI が使います。ファームが電源を切ると `POWER off` を出します）。標準入力に `key`、`enc`、`freq`、`civ`、`poke`、`lcd`、`audio`、`stat`、`spec`、`iqrec`、`quit` を送ると、標準出力に 1 行で返します |
 
 環境変数は次のとおりです。
 

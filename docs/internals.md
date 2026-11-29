@@ -73,6 +73,9 @@ English | [日本語](internals_ja.md)
 - **Voice decoding**: the synthesis stage of the DSP's vocoder does not produce speech in c55sim, so its output is replaced by
   mbelib (D-STAR) and ambe2-c (AMBE+2: DCR etc.). Bit capture, error correction and the audio path after the synthesis still run as
   firmware. DCR scrambling (EC) is handled; a call the DSP reports as not scrambled (status flag without 0x20 / 0x80) plays as is even when an EC is set.
+- **Power**: the firmware powers the radio off (power key held) by entering deep software standby (SBYCR.SSBY and DPSBYCR.DPSBY,
+  then WAIT). Waking up resets the MCU and boots again, so rxemu ends the run there with the EEPROM saved, and powering on is a new
+  run, which starts as a wake-up from deep standby by the power key. The firmware executes WAIT nowhere else.
 - **Clock**: the firmware keeps time with a 100ms timer interrupt and sets it from the GPS; the emulated GPS returns the PC clock.
 - **CI-V**: frames are pushed into a receive ring of the firmware and the replies are taken from its transmit buffer. No USB /
   Bluetooth device is modeled.

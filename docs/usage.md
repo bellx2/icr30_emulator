@@ -13,6 +13,8 @@ uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr SO
 `SOURCE` is an IQ recording (`run/test_1304800000Hz.wav`), `tcp:host:port` (rtl_tcp) or `usb` (RTL-SDR). Without it there is no signal.
 
 - **Keys**: laid out as on the radio, pressed while the mouse button is held. The power key is pressed automatically at startup.
+- **Power**: PWR is the power key: a short press gives the voice announcement, holding it powers the radio off (rxemu saves the
+  EEPROM and exits, and the LCD goes blank). Pressing PWR while the radio is off powers it on (the emulator starts again).
   Keyboard: 0-9 and . = keypad, f = F-INP, m = MENU/ENTER, q = QUICK, d = MAIN/DUAL, v = VFO/MR, w / x = ▲ / ▼, a / e = ◀ / ▶, + / - = VOL, l = SQL.
 - **Dial**: the ◀◀ ◀ ▶ ▶▶ buttons, the mouse wheel over the LCD, or the ←/→ keys.
 - **Mode**: MODE key, select with the dial, MODE again. The "Mode" field writes the setting of chain 0 directly; D-STAR has to be selected with the MODE key.
@@ -47,7 +49,7 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `-D FILE` | Dump the internal RAM on stop. `python3 src/lcd.py ram.bin lcd.png` turns it into a picture of the LCD |
 | `-l FILE` | Log of the first access to each I/O register (default `io.log`) |
 | `-P FILE`, `-T N` | Record the PCs executed for the first time / trace register changes from the Nth instruction |
-| `-i` | Interactive mode, used by the GUI: `key`, `enc`, `freq`, `civ`, `poke`, `lcd`, `audio`, `stat`, `spec`, `iqrec`, `quit` on stdin, one-line replies on stdout |
+| `-i` | Interactive mode, used by the GUI (`POWER off` is printed when the firmware powers the radio off): `key`, `enc`, `freq`, `civ`, `poke`, `lcd`, `audio`, `stat`, `spec`, `iqrec`, `quit` on stdin, one-line replies on stdout |
 
 Environment variables:
 

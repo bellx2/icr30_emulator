@@ -504,9 +504,13 @@ class App:
         sp_pre, sp_post = self.psd(pre), self.psd(post)
         sp_pre = np.convolve(sp_pre, np.ones(5) / 5, mode="same")
         sp_post = np.convolve(sp_post, np.ones(5) / 5, mode="same")
-        top = max(sp_pre.max(), sp_post.max()) + 3
-        self.spec_top = top if not hasattr(self, "spec_top") else 0.8 * self.spec_top + 0.2 * top
+        # The bottom of the scale follows the noise floor (20th percentile of the unfiltered channel, minus a margin), so the
+        # noise stays near the bottom and signals stand out above it. Scaling to the maximum put the noise near the top when
+        # there was no signal
+        bot = np.percentile(sp_pre, 20) - 6
+        self.spec_bot = bot if not hasattr(self, "spec_bot") else 0.8 * self.spec_bot + 0.2 * bot
         rng = 60.0
+        self.spec_top = self.spec_bot + rng
         for sp, col in ((sp_post, "#ffd166"), (sp_pre, "#6fa8ff")):
             x = np.linspace(0, w, len(sp))
             y = np.clip((self.spec_top - sp) / rng * h, 0, h)

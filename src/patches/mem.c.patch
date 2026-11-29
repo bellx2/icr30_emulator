@@ -1,0 +1,86 @@
+--- a/sim/rx/mem.c
++++ b/sim/rx/mem.c
+@@ -140,9 +140,10 @@
+ static inline int
+ is_reserved_address (unsigned int address)
+ {
+-  return (address >= 0x00020000 && address < 0x00080000)
++  /* for the RX64M: reserved-area checks are handled by the peripheral log */
++  return 0 && ((address >= 0x00020000 && address < 0x00080000)
+     ||   (address >= 0x00100000 && address < 0x01000000)
+-    ||   (address >= 0x08000000 && address < 0xff000000);
++    ||   (address >= 0x08000000 && address < 0xff000000));
+ }
+ 
+ static void
+@@ -264,6 +265,12 @@
+ 
+ #define E() if (trace) e()
+ 
++extern int periph_is_io (unsigned int address);
++extern unsigned int watch_lo, watch_hi;
++extern void watch_hit (unsigned int address, unsigned char value);
++extern void periph_write8 (unsigned int address, unsigned char value);
++extern unsigned char periph_read8 (unsigned int address, unsigned char stored);
++
+ static void
+ mem_put_byte (unsigned int address, unsigned char value)
+ {
+@@ -276,8 +283,13 @@
+   if (trace)
+     printf (" %02x%c", value, tc);
+   *m = value;
++  if (address >= watch_lo && address <= watch_hi)
++    watch_hit (address, value);
++  if (periph_is_io (address))
++    periph_write8 (address, value);
+   switch (address)
+     {
++#if 0 /* the LED display and the SCI4 stdout / exit handling for the RX62N evaluation board are not used */
+     case 0x0008c02a: /* PA.DR */
+      {
+ 	static int old_led = -1;
+@@ -344,6 +356,7 @@
+ 	putchar(value);
+       }
+       break;
++#endif
+ 
+     default:
+       if (is_reserved_address (address))
+@@ -370,7 +383,7 @@
+   S ("<=");
+   switch (address)
+     {
+-#ifdef CYCLE_ACCURATE
++#if 0 /* TCNT of the TPU is handled in timers.c */
+     case 0x00088126: /* TPU1.TCNT */
+       tpu_base = regs.cycle_count;
+       break;
+@@ -464,12 +477,13 @@
+ 
+   S ("=>");
+   m = rx_mem_ptr (address, MPA_READING);
++  if (periph_is_io (address))
++    {
++      E ();
++      return periph_read8 (address, *m);
++    }
+   switch (address)
+     {
+-    case 0x00088264: /* SCI4.SSR */
+-      E();
+-      return 0x04; /* transmitter empty */
+-      break;
+     default: 
+       if (trace)
+ 	printf (" %02x%c", *m, mtypec (address));
+@@ -499,7 +513,7 @@
+   S ("=>");
+   switch (address)
+     {
+-#ifdef CYCLE_ACCURATE
++#if 0 /* TCNT of the TPU is handled in timers.c */
+     case 0x00088126: /* TPU1.TCNT */
+       rv = (regs.cycle_count - tpu_base) >> 16;
+       break;

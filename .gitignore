@@ -1,0 +1,8 @@
+rxemu
+*.o
+build/
+run/
+*.sw
+dsp_test
+*.log
+__pycache__/

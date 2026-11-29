@@ -1,0 +1,93 @@
+# Internals
+
+English | [日本語](internals_ja.md)
+
+## Source files
+
+| File | Contents |
+|---|---|
+| `src/rxemu.c` | Startup, memory map, run loop, interactive mode |
+| `src/periph.c` | I/O dispatch, first-access log, A/D, RSSI and noise squelch inputs |
+| `src/timers.c` | TPU, CMT, TMR and the ICU (interrupts) |
+| `src/sci.c` | SCI (asynchronous and clock-synchronous) |
+| `src/eeprom.c` | I2C EEPROM (256KB) on PORT1 |
+| `src/keys.c` | Key matrix, side keys, power key, dial |
+| `src/afbus.c` | Serial bus to the electronic volume, audio mixing, beep |
+| `src/civ.c` | CI-V (PC link) |
+| `src/gps.c` | Built-in GPS module (NMEA from the PC clock) |
+| `src/fast.c` | Native fast paths for two heavy firmware routines |
+| `src/sdr.cpp` | SDR IQ to the DSP's IF input, level / SNR measurement, analog FM / AM demodulation |
+| `src/c55/c55sim.*` | C55x instruction set simulator (from the DJ-X100 emulator, modified) |
+| `src/c55/r30dsp.*` | DSP board model (McSPI, McBSP, I2S, replacement of the voice synthesis) |
+| `src/c55/dsp_test.cpp` | Runs the DSP image standalone (`make dsp_test`) |
+| `src/patches/` | Patches to sim/rx of GDB (I/O hooks, RXv2 support, bug fixes) |
+| `src/gui.py` | GUI |
+| `src/rf_test.py` | Automated tests of the receive path |
+| `src/mkee.py`, `src/mkiq.py`, `src/mkif.py`, `src/mkdstar.py`, `src/mknxdn.py` | EEPROM image and test signal generators |
+| `src/siggen.py` | Signal generators for the digital modes (from the DJ-X100 emulator) |
+| `src/mkcoff.py`, `src/bootimg.py` | DSP disassembly listing with TI's `dis55`, DSP boot image parser (from the DJ-X100 emulator) |
+| `src/lcd.py`, `src/rxdis.py` | LCD frame buffer to PNG, CPU disassembly with `rx-elf-objdump` |
+| `third_party/` | Voice decoders: mbelib (D-STAR) and ambe2-c (AMBE+2) |
+
+"Chain 0" and "chain 1" in the code and the documents are the two receive chains of the radio.
+
+## Memory map
+
+| Range | Contents |
+|---|---|
+| 0x00000000-0x0007FFFF | Internal RAM |
+| 0x00080000-0x000FFFFF | I/O (`src/periph.c`) |
+| 0x00100000-0x0010FFFF | Data flash (erased) |
+| 0x007F0000-0x007FFFFF | FACI etc. (`src/periph.c`) |
+| 0x00800000-0x0085FFFF | Extended RAM |
+| 0xFFC00000-0xFFDFFFFF | Lower code flash (erased) |
+| 0xFFE00000-0xFFFFFFFF | Firmware image |
+
+## How the radio is modeled
+
+- **Time**: one instruction is `CPI` ICLK cycles (120MHz), and PCLKB is 60MHz. A/D conversions complete immediately.
+- **Receiver**: the analog front end is a level model. `sdr.cpp` measures the level and SNR of the tuned channel. The level becomes the
+  A/D value of the RSSI (S-meter) through the firmware's default calibration points, and the SNR drives the noise squelch inputs
+  according to the SQL setting of the radio (OPEN / AUTO / LEVEL 1-9).
+- **Audio**: FM, AM and WFM are demodulated by the emulator. SSB, CW and the digital modes use the audio of the DSP firmware. Both go
+  through the electronic volume value set by the firmware. Key beeps are rebuilt from the DMAC0 transfer to the D/A.
+- **Tone squelch / DTCS**: the CPU detects them through the A/D (AN000), which is fed the low-passed FM detector output of chain 0.
+- **DSP**: the DSP image runs on c55sim in its own thread, following the CPU time and synchronizing at SPI exchanges. The idle super
+  loop is skipped up to the next event. `DSP_THREAD=0` / `DSP_NOPOLL=1` turn these off.
+- **Voice decoding**: the synthesis stage of the DSP's vocoder does not produce speech in c55sim, so its output is replaced by
+  mbelib (D-STAR) and ambe2-c (AMBE+2: DCR etc.). Bit capture, error correction and the audio path after the synthesis still run as
+  firmware. DCR scrambling (EC) is handled.
+- **Clock**: the firmware keeps time with a 100ms timer interrupt and sets it from the GPS; the emulated GPS returns the PC clock.
+- **CI-V**: frames are pushed into a receive ring of the firmware and the replies are taken from its transmit buffer. No USB /
+  Bluetooth device is modeled.
+
+## Changes to c55sim
+
+Compared with the copy in the DJ-X100 emulator:
+
+- The memory is extended up to the external memory (EMIF), and IDLE follows CPUI of the ICR.
+- 32-bit (`dbl`) accesses at odd addresses: the given address holds the high word and the low word is at the previous address. The
+  original always took the even address as the high word, which swapped the two words. The voice decoder of the IC-R30 relies on
+  this (`MOV dbl(mmap(@AC0H)),AC1`).
+- Memory operands shifted by a T register (`MOV *AR0+ << T1,AC1`) were read without the shift.
+- `take_irq` resets the idle-loop detection, so that work raised by an interrupt is processed before the loop is skipped.
+
+The voice decoder uses many instruction forms that the DJ-X100 firmware does not, and not all of them have been verified.
+
+## Performance
+
+About 30 to 50 million CPU instructions per second on Apple Silicon. With the CPU, the DSP and the SDR all running at `CPI=4`,
+15 simulated seconds take about 11 to 13 seconds. Most of the time goes to interpreting the DSP.
+
+## Limitations
+
+- A blank EEPROM boots into adjustment mode. Use one made by `mkee.py` and hold the power key (`KEYS=0:pwr:3000`). Some key names are guesses.
+- A live SDR can drop samples under load. Chain 1 cannot receive when it is tuned outside the SDR band.
+- D-STAR reception starts only when the mode is selected with the keys. If reception starts in the middle of a call, the callsigns
+  appear from the next call.
+- Of the AMBE+2 modes, only DCR has been checked with real signals (NXDN-N / NXDN-VN / dPMR are unconfirmed). The test signal of
+  `mknxdn.py` only gets DCR as far as frame sync.
+- Levels are estimates: the squelch uses the SNR in place of the noise pulse counting of the real radio, and the scale of the tone
+  detector and the volume ratio between the DSP audio and the analog audio are unconfirmed on real hardware.
+- Not implemented: DMAC/DTC, SSI, RSPI, the peer of SCI6, the SD card, the GPIO lines between the CPU and the DSP, GPS satellite information.
+- The mapping between the interrupt B source numbers and the IPR numbers of vectors 16-31 has not been checked against the manual.

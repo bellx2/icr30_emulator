@@ -1,0 +1,108 @@
+--- a/sim/rx/rx.c
++++ b/sim/rx/rx.c
+@@ -24,6 +24,7 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <math.h>
+ #include <signal.h>
+ #include "libiberty.h"
+ 
+@@ -31,6 +32,9 @@
+ #include "cpu.h"
+ #include "mem.h"
+ #include "syscalls.h"
++
++/* The per-instruction statistics arrays do not expect RXv2 instruction IDs and get written out of bounds, so the profiling feature is not used */
++#undef WITH_PROFILE
+ #include "fpu.h"
+ #include "err.h"
+ #include "misc.h"
+@@ -737,7 +741,7 @@
+ #define SHIFT_OP(val, type, count, OP, carry_mask)	\
+ { \
+   int i, c=0; \
+-  count = US2(); \
++  count = US2() & 31; /* RX uses only the low 5 bits of the shift count */ \
+   val = (type)US1();				\
+   tprintf("%lld " #OP " %d\n", val, count); \
+   for (i = 0; i < count; i ++) \
+@@ -810,8 +814,8 @@
+   int do_store;   \
+   fp_t fa, fb, fc; \
+   FPCLEAR(); \
+-  fb = GS (); \
+-  fa = GD (); \
++  fb = US2 (); /* supports the 3-operand form of RXv2 */ \
++  fa = US1 (); \
+   do_store = fop_##func (fa, fb, &fc); \
+   tprintf("%g " #func " %g = %g %08x\n", int2float(fa), int2float(fb), int2float(fc), fc); \
+   FPCHECK(); \
+@@ -859,8 +863,11 @@
+      area of memory so do not try to access it, and if the
+      value has not been changed by the program then the
+      vector has not been installed.  */
+-  if (new_pc == 0 || new_pc == 0x00020000)
++  if (new_pc == 0 || new_pc == 0x00020000 || new_pc == (SI) 0xffffffff)
+     {
++      fprintf (stderr, "Unhandled %s exception at pc = %#lx (vector unset)\n",
++	       exception_info[type].str, (unsigned long) opcode_pc);
++      return RX_MAKE_STOPPED (exception_info[type].signal);
+       if (rx_in_gdb)
+ 	return RX_MAKE_STOPPED (exception_info[type].signal);
+ 
+@@ -1279,6 +1286,36 @@
+       E (4);
+       break;
+ 
++    case RXO_utof: /* RXv2: unsigned integer -> single precision */
++      {
++	unsigned int u = GS ();
++	mb = float2int ((float) u);
++	PD (mb);
++	set_sz (mb, 4);
++	E (2);
++      }
++      break;
++
++    case RXO_ftou: /* RXv2: single precision -> unsigned integer (round toward zero) */
++      {
++	float f = int2float (GS ());
++	unsigned int u = (f <= 0.0f || f != f) ? 0 : (f >= 4294967296.0f) ? 0xffffffffu : (unsigned int) f;
++	PD (u);
++	set_sz (u, 4);
++	E (2);
++      }
++      break;
++
++    case RXO_fsqrt: /* RXv2: square root */
++      {
++	float f = int2float (GS ());
++	mb = float2int (sqrtf (f));
++	PD (mb);
++	set_sz (mb, 4);
++	E (2);
++      }
++      break;
++
+     case RXO_ftoi:
+       ma = GS ();
+       FPCLEAR ();
+@@ -1709,7 +1746,7 @@
+       break;
+ 
+     case RXO_rotl:
+-      mb = GS ();
++      mb = GS () & 31;
+       uma = GD ();
+       if (mb)
+ 	{
+@@ -1722,7 +1759,7 @@
+       break;
+ 
+     case RXO_rotr:
+-      mb = GS ();
++      mb = GS () & 31;
+       uma = GD ();
+       if (mb)
+ 	{

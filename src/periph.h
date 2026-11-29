@@ -1,0 +1,63 @@
+#ifndef PERIPH_H
+#define PERIPH_H
+#include <stdio.h>
+
+extern unsigned int cur_pc;
+extern unsigned long long cur_step;
+extern FILE *io_log;
+extern int periph_enabled;
+extern unsigned int watch_lo, watch_hi, rwatch_lo, rwatch_hi;
+
+int periph_is_io (unsigned int a);
+void periph_write8 (unsigned int a, unsigned char v);
+unsigned char periph_read8 (unsigned int a, unsigned char stored);
+
+void eeprom_init (const char *path);
+void eeprom_save (const char *path);
+void eeprom_port_write (unsigned int a, unsigned char v);
+unsigned char eeprom_port_read (unsigned char stored);
+
+void timers_tick (unsigned long long now);
+int icu_accept (void);
+int timers_access (unsigned int a, int write, unsigned char v, unsigned char *out);
+
+void icu_report (void);
+
+void icu_raise (int vec);
+void sci_tick (unsigned long long now);
+int sci_access (unsigned int a, int write, unsigned char v, unsigned char *out);
+unsigned int sci_group_bl0 (void);
+void sci_rx_push (int ch, const char *d, int n);
+/* gps.c: built-in GPS module (the peer of SCI2) */
+void gps_tx (unsigned char v);
+void gps_tick (unsigned long long now);
+
+int key_index (const char *name);
+void key_set (int idx, int down);
+unsigned char keys_port_read (int port, unsigned char v);
+void keys_init (void);
+void enc_turn (int steps);
+unsigned int keys_adc (int unit, int ch, unsigned int v);
+void keys_tick (double now_ms);
+
+#endif
+
+/* afbus.c */
+void afbus_port_write (unsigned int a, unsigned char v);
+/* Bytes received when a latch occurs (interpreted on the audio side) */
+void afbus_latch (int which, const unsigned char *b, int n);
+/* periph.c: level detection of the receiver. raw = A/D value of AN004/AN005 (10 bits), busy = the noise squelch is open */
+void rf_set (int ch, unsigned int raw, int busy);
+/* afbus.c: mix the analog audio, passed through the electronic volume, into the DSP audio (I2S3, 48kHz) */
+short audio_mix (short dsp);
+/* keys.c: schedule a dial turn */
+void enc_at (double t_ms, int steps);
+/* fast.c: fast paths for heavy routines. At an entry, runs it and returns the equivalent instruction count */
+unsigned int fastpath (unsigned int addr);
+/* afbus.c: start of a DMAC0 transfer (beep) */
+void beep_start (void);
+/* civ.c: CI-V (PC link) */
+extern int civ_interactive;
+void civ_inject (const unsigned char *d, int n);
+void civ_poll (void);
+void civ_hook (unsigned int addr);

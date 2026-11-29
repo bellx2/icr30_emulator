@@ -1,0 +1,32 @@
+--- a/sim/rx/reg.c
++++ b/sim/rx/reg.c
+@@ -76,6 +76,10 @@
+ #endif
+ }
+ 
++/* RXv2 exception table register EXTB (control register 13) */
++#define extb 29
++SI rxv2_extb = (SI) 0xffffff80;
++
+ static unsigned int
+ get_reg_i (int id)
+ {
+@@ -103,6 +107,8 @@
+       return regs.r_fintv;
+     case intb:
+       return regs.r_intb;
++    case extb:
++      return rxv2_extb;
+     case pc:
+       return regs.r_pc;
+     case r_temp_idx:
+@@ -203,6 +209,9 @@
+       break;
+     case intb:
+       regs.r_intb = v;
++      break;
++    case extb:
++      rxv2_extb = v;
+       break;
+     case pc:
+       regs.r_pc = v;

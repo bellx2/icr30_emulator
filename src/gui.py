@@ -163,6 +163,7 @@ class App:
         self.lcd_skip = 0
         self.scale = tk.IntVar(value=args.scale)
         self.spec_on = tk.BooleanVar(value=not args.no_spec)
+        self.spec_n = 0
         self.build()
         self.start()
         root.bind("<KeyPress>", self.on_key)
@@ -414,7 +415,10 @@ class App:
             e.send("lcd")
             e.send("audio")
             e.send("stat")
-            if self.spec_on.get():
+            # The input spectrum is requested on every second tick (about 0.2 s): on every tick the IQ transfer and the FFT
+            # took enough time to make the audio drop out.
+            self.spec_n = (self.spec_n + 1) % 2
+            if self.spec_on.get() and self.spec_n == 0:
                 e.send("spec")
                 try:
                     self.draw_spec(e.q["SPEC"].get_nowait())

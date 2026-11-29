@@ -17,7 +17,7 @@ uv run --with pillow --with numpy --with sounddevice python src/gui.py [--sdr SO
 - **Dial**: the ◀◀ ◀ ▶ ▶▶ buttons, the mouse wheel over the LCD, or the ←/→ keys.
 - **Mode**: MODE key, select with the dial, MODE again. The "Mode" field writes the setting of chain 0 directly; D-STAR has to be selected with the MODE key.
 - **Frequency**: enter MHz in the "Frequency" field and press "Set", or click in the spectrum.
-- **Input spectrum**: the channel of chain 0 (before / after the channel filter), its waterfall, and the whole band of the source. `--no-spec` hides it.
+- **Input spectrum**: the channel of chain 0 (before / after the channel filter), its waterfall, and the whole band of the source, updated about five times a second. `--no-spec` hides it.
 - **CI-V**: enter a hex frame (e.g. `FEFE9CE003FD`) and press "Send". `--civ-port 7374` also serves CI-V on tcp 127.0.0.1:7374.
 - **Recording**: "Record" saves the audio to `run/rec_*.wav`. "IQ record" saves the raw IQ to `run/iq_<datetime>_<centerHz>Hz.wav`, which can be played back with `--sdr`.
 - **State**: the EEPROM is `run/ee_gui.bin` (created if missing; `--eeprom FILE` uses another one), so the settings persist between runs. rxemu's stderr goes to `run/gui_stderr.log`.

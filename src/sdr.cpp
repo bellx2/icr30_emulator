@@ -355,11 +355,14 @@ struct Chan {
         std::vector<double> p = power_spectrum(fbuf);
         fbuf.clear();
         const double bw = FS_IF / 1024;
+        // half width of the channel: +/-3 kHz for the 6.25 kHz modes (dPMR, NXDN-VN, DCR; about 4 kHz wide), +/-6 kHz otherwise.
+        // Measuring a 4 kHz signal over +/-6 kHz diluted it with noise by about 4 dB, so weak digital signals did not move the S-meter
+        const double half = (mode == 11 || mode == 12 || mode == 14) ? 3000 : 6000;
         double in = 0, n_in = 0;
         std::vector<double> nz;
         for (int k = 0; k < 1024; k++) {
             double f = (k < 512 ? k : k - 1024) * bw;
-            if (std::fabs(f) < 6000) { in += p[(size_t)k]; n_in++; }
+            if (std::fabs(f) < half) { in += p[(size_t)k]; n_in++; }
             else if (std::fabs(f) > 9000 && std::fabs(f) < 30000) nz.push_back(p[(size_t)k]);
         }
         std::nth_element(nz.begin(), nz.begin() + nz.size() / 2, nz.end());

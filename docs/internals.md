@@ -46,7 +46,8 @@ English | [日本語](internals_ja.md)
 ## How the radio is modeled
 
 - **Time**: one instruction is `CPI` ICLK cycles (120MHz), and PCLKB is 60MHz. A/D conversions complete immediately.
-- **Receiver**: the analog front end is a level model. `sdr.cpp` measures the level and SNR of the tuned channel. The level becomes the
+- **Receiver**: the analog front end is a level model. `sdr.cpp` measures the level and SNR of the tuned channel (within +/-3 kHz for
+  the 6.25 kHz modes dPMR, NXDN-VN and DCR, +/-6 kHz otherwise; the noise reference is 9-30 kHz away). The level becomes the
   A/D value of the RSSI (S-meter) through the firmware's default calibration points, and the SNR drives the noise squelch inputs
   according to the SQL setting of the radio (OPEN / AUTO / LEVEL 1-9).
 - **Audio**: FM, AM and WFM are demodulated by the emulator. SSB, CW and the digital modes use the audio of the DSP firmware. Both go

@@ -25,8 +25,8 @@ def main():
     db = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
     variant = int(sys.argv[6]) if len(sys.argv) > 6 else 1
     voice = list(G.DSTAR_SILENCE)
-    if kind == "voiced":   # voiced frame (b0 = 60, gain 50; same as digital_test.py of the DJ-X100 emulator)
-        for bits, pos in ((60, [0, 1, 2, 3, 4, 5, 48]), (50, [6, 7, 8, 9, 42, 43])):
+    if kind == "voiced":   # voiced frame (b0 = 60, gain 50, all bands voiced: V/UV 15; same as digital_test.py of the DJ-X100 emulator)
+        for bits, pos in ((60, [0, 1, 2, 3, 4, 5, 48]), (50, [6, 7, 8, 9, 42, 43]), (15, [38, 39, 40, 41])):
             for i, p in enumerate(pos):
                 voice[p] = (bits >> (len(pos) - 1 - i)) & 1
     # dstar_tx with a longer preamble (only the repeat count of 1010.. in the siggen function is changed)

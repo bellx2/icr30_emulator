@@ -25,19 +25,15 @@ LIBS = $(GDB_BUILD)/bfd/.libs/libbfd.a $(GDB_BUILD)/opcodes/.libs/libopcodes.a \
 
 AMBE2 = third_party/ambe2-c/decoder
 AMBE2_OBJS = $(patsubst %.c,%.o,$(filter-out $(AMBE2)/src/mbelib_compat.c,$(wildcard $(AMBE2)/src/*.c)))
-C55_OBJS = src/c55/c55sim.o src/c55/r30dsp.o third_party/mbelib/dstar.o $(AMBE2_OBJS)
+C55_OBJS = src/c55/c55sim.o src/c55/r30dsp.o $(AMBE2_OBJS)
 EMU_OBJS = $(addprefix src/,rxemu.o periph.o eeprom.o timers.o sci.o sdr.o keys.o afbus.o fast.o civ.o gps.o sdhi.o ssi.o faci.o)
 
 rxemu: $(EMU_OBJS) build/mem.o build/rx.o build/reg.o $(C55_OBJS)
 	$(CXX) -o $@ $^ $(SIM_OBJS) $(LIBS)
 
-# AMBE+2 decoder for DCR / NXDN etc. (ambe2-c, third_party/ambe2-c/VENDORED.md)
+# AMBE+ / AMBE+2 decoder for D-STAR, DCR, NXDN etc. (ambe2-c, third_party/ambe2-c/VENDORED.md)
 $(AMBE2)/src/%.o: $(AMBE2)/src/%.c
 	$(CC) -std=c99 -O2 -w -I$(AMBE2)/include -I$(AMBE2)/src -c -o $@ $<
-
-# D-STAR voice decoder (mbelib, third_party/mbelib/VENDORED.md)
-third_party/mbelib/dstar.o: third_party/mbelib/*.c third_party/mbelib/*.h
-	$(CC) -std=gnu99 -O2 -w -c -o $@ third_party/mbelib/dstar.c
 
 src/c55/%.o: src/c55/%.cpp src/c55/c55sim.h src/c55/r30dsp.h
 	$(CXX) -std=c++17 -O2 -c -o $@ $<
@@ -61,6 +57,6 @@ src/%.o: src/%.c src/periph.h VERSION
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:
-	rm -rf build rxemu dsp_test src/*.o src/c55/*.o third_party/mbelib/dstar.o $(AMBE2)/src/*.o
+	rm -rf build rxemu dsp_test src/*.o src/c55/*.o $(AMBE2)/src/*.o
 
 .PHONY: clean

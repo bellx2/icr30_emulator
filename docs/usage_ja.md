@@ -81,7 +81,7 @@ CPI=4 KEYS=0:pwr:3000 ./rxemu -n 2000000000 -l /dev/null -E run/ee_normal.bin \
 | `SDLOG=1` | SD カードのコマンドと DMA 転送を表示します |
 | `FACILOG=1` | コードフラッシュの消去・書き込みのコマンドを表示します |
 | `DSP_THREAD=0`、`DSP_NOPOLL=1` | DSP を逐次実行 / 待ちループの畳み込みを無効にします |
-| `DSP_VOCODER=1` | mbelib / ambe2-c に置き換えず、DSP 自身の音声合成を使います |
+| `DSP_VOCODER=1` | ambe2-c に置き換えず、DSP 自身の音声合成を使います |
 | `DSP_RXFILE=FILE`、`DSP_IFFILE=FILE` | I2S3 受信 / IF 入力をファイルから入れます |
 | `DSP_SPILOG=FILE`、`DSP_IOLOGFILE=FILE` | CPU と DSP の間のバイト列を記録 / DSP の I/O の初回アクセスを記録 |
 | `DSP_BREAK=addr,..`、`DSP_PROF=1`、`DSP_MEMDUMP=FILE`、`TSIM_WWATCH=lo,hi` | DSP のブレーク（`DSP_BRKT0`、`DSP_BRKALL`、`DSP_BRKMEM`、`DSP_BRKAR`、`DSP_BRKBASE` で表示内容を変えます）、実行回数の集計、メモリの書き出し、メモリ書込みの監視 |

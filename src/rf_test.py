@@ -12,7 +12,8 @@ Tests (run in parallel):
   usb  dial +5 to 145.100, mode USB, an unmodulated carrier at 145.101MHz -> 1kHz
   wfm  dial +5 to 145.100, mode WFM, 1kHz with +/-22.5kHz deviation -> 1kHz (low harmonics)
   dv   dial +5 to 145.100, MODE -> dial to D-STAR -> MODE, a D-STAR signal (mkdstar.py) -> the DSP returns the voice frame replies and
-       the header (MY JA1EMU / UR CQCQCQ), and the CPU receives those callsigns. Decoded voice comes out only during a call
+       the header (MY JA1EMU / UR CQCQCQ), and the CPU receives those callsigns. Decoded voice comes out only during a call,
+       at the pitch of the voiced frames (169.0 Hz)
   civ  read the frequency over CI-V (destination 0x9C), set 143.500MHz / AM (acknowledged with FB) and read it back
   tsql dial +5 to 145.100, tone squelch over CI-V (16 43 01, default 88.5Hz) -> opens with an 88.5Hz tone and stays closed with 100Hz
   dtcs likewise DTCS 023 normal over CI-V (1B 02 00 00 23, 16 4B 01) -> opens with DCS 023 and stays closed with 025
@@ -200,12 +201,21 @@ def main():
     ur, my = header[19:27].decode("ascii", "replace"), header[27:35].decode("ascii", "replace")
     check("dv: D-STAR header", ur == "CQCQCQ  " and my == "JA1EMU  " and b"JA1EMU" in ram,
           f"UR '{ur}' MY '{my}'  MY {'found' if b'JA1EMU' in ram else 'not found'} in CPU RAM")
-    # The playback position of the test signal shifts a little with how the threads progress, so look at 17 to 23 s in 0.3 s windows and take the gap between calls (minimum) and the call (maximum)
+    # The playback position of the test signal shifts a little with how the threads progress, so look at 17 s to the end in 0.3 s windows and take the gap between calls (minimum) and the call (maximum)
     # Windows dominated by the beep at the end of a call (about 1.76kHz; the key beep is about 2.1kHz) are not counted as audio during the call
-    win = [tone(a, t0, t0 + 0.3) for t0 in np.arange(17.0, 22.7, 0.1)]
+    t0s = np.arange(17.0, len(a) / 48000 - 0.3, 0.1)
+    win = [tone(a, t0, t0 + 0.3) for t0 in t0s]
     r0 = min(r for r, _ in win)
-    r1 = max([r for r, f in win if not (1700 < f < 1820 or 2050 < f < 2140)] or [0])
-    check("dv: D-STAR decoded voice", r0 < 5 and r1 > 20, f"between calls RMS {r0:.0f}  during a call RMS {r1:.0f}")
+    r1, t1 = max([(r, t0) for (r, f), t0 in zip(win, t0s) if not (1700 < f < 1820 or 2050 < f < 2140)] or [(0, 17.0)])
+    # Pitch of the loudest window: the fundamental whose first 11 harmonics carry the most energy. The voiced frames of mkdstar.py
+    # have b0 = 60, which the AMBE+ 2400 bps pitch law maps to 8000 * 2^(-4.258322 - 0.021770 * 60) = 169.0 Hz
+    seg = a[int(t1 * 48000):int((t1 + 0.3) * 48000)]
+    sp = np.abs(np.fft.rfft((seg - seg.mean()) * np.hanning(len(seg)), 1 << 18))
+    fr = np.fft.rfftfreq(1 << 18, 1 / 48000)
+    f0 = max(np.arange(120, 250, 0.1), key=lambda c: sum(sp[np.searchsorted(fr, k * c)] for k in range(1, 12)))
+    f0_want = 8000 * 2 ** (-4.258322 - 0.021770 * 60)
+    check("dv: D-STAR decoded voice", r0 < 5 and r1 > 20 and abs(f0 - f0_want) < 2,
+          f"between calls RMS {r0:.0f}  during a call RMS {r1:.0f}  f0 {f0:.1f} Hz (want {f0_want:.1f})")
 
     ram, a, log = res["civ"]
     tx = [l.split(":", 1)[1].strip() for l in log.splitlines() if l.startswith("CI-V TX:")]

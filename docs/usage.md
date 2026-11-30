@@ -88,7 +88,7 @@ For debugging (details are in the comments of the sources):
 | `SDLOG=1` | Print the SD commands and the DMA transfers of the SD card |
 | `FACILOG=1` | Print the code flash erase / program commands |
 | `DSP_THREAD=0`, `DSP_NOPOLL=1` | Run the DSP sequentially / turn idle-loop skipping off |
-| `DSP_VOCODER=1` | Use the DSP's own voice synthesis instead of mbelib / ambe2-c |
+| `DSP_VOCODER=1` | Use the DSP's own voice synthesis instead of ambe2-c |
 | `DSP_RXFILE=FILE`, `DSP_IFFILE=FILE` | Feed the I2S3 receive / the IF input from a file |
 | `DSP_SPILOG=FILE`, `DSP_IOLOGFILE=FILE` | Log the bytes between the CPU and the DSP / the first access to each DSP I/O |
 | `DSP_BREAK=addr,..`, `DSP_PROF=1`, `DSP_MEMDUMP=FILE`, `TSIM_WWATCH=lo,hi` | DSP breakpoints (refined with `DSP_BRKT0`, `DSP_BRKALL`, `DSP_BRKMEM`, `DSP_BRKAR`, `DSP_BRKBASE`), execution profile, memory dump, memory write watch |

@@ -3,7 +3,6 @@
 // Peripherals are added as they are observed. Unknown I/O reads back the value written, and the first access is logged.
 #include "r30dsp.h"
 #include "c55sim.h"
-#include "../../third_party/mbelib/dstar.h"
 #include "../../third_party/ambe2-c/decoder/include/blip25.h"
 
 #include <algorithm>
@@ -275,13 +274,40 @@ void brk_hook(void *, c55::Cpu &cpu, uint32_t addr)
 }
 
 // Replacement of the D-STAR voice synthesis. In c55sim the output of the DSP's synthesis stage (0x01CA54) is off in frequency, so
-// at the decoder entry 0x01B843 the 72-bit frame is decoded by mbelib into 160 samples (20ms, 8kHz), and
+// at the decoder entry 0x01B843 the 72-bit frame is decoded by ambe2-c into 160 samples (20ms, 8kHz), and
 // at 0x01C9B8, on return from the synthesis stage, the output 0x20094 (80 words) is overwritten with the first / second half (*(0x20002) = 0 / 1).
 // With the environment variable DSP_VOCODER=1 the DSP's own synthesis is kept (for investigating c55sim)
 const uint32_t VOC_ENTRY = 0x01B843, VOC_SYNTH_RET = 0x01C9B8;
-dstar_decoder *voc = nullptr;
+blip25_decoder *voc = nullptr;
 int16_t voc_pcm[160];
 std::set<uint32_t> brk_addrs;
+
+// D-STAR voice frame (AMBE 2400 + FEC 1200), as in the DJ-X100 emulator (c55/djxboard.cpp). The FEC is the 3600x2450 one
+// (Golay(24,12) c0, PN-modulated Golay(23,12) c1, c2 11 bits, c3 14 bits) with D-STAR's own interleave: on-air bit j -> bit
+// DSTAR_X[j] of codeword DSTAR_W[j] (the table of DSD, dstar_const.h, ISC). Of the 49 bits after the FEC (ambe_d order) bit 24
+// is unused; the other 48 are the AMBE+ 2400 bps speech bits in the order ambe2-c takes them.
+const uint8_t DSTAR_W[72] = {0, 0, 3, 2, 1, 1, 0, 0, 1, 1, 0, 0, 3, 2, 1, 1, 3, 2, 1, 1, 0, 0, 3, 2,
+                             0, 0, 3, 2, 1, 1, 0, 0, 1, 1, 0, 0, 3, 2, 1, 1, 3, 2, 1, 1, 0, 0, 3, 2,
+                             0, 0, 3, 2, 1, 1, 0, 0, 1, 1, 0, 0, 3, 2, 1, 1, 3, 3, 2, 1, 0, 0, 3, 3};
+const uint8_t DSTAR_X[72] = {10, 22, 11, 9, 10, 22, 11, 23, 8, 20, 9, 21, 10, 8, 9, 21, 8, 6, 7, 19, 8, 20, 9, 7,
+                             6, 18, 7, 5, 6, 18, 7, 19, 4, 16, 5, 17, 6, 4, 5, 17, 4, 2, 3, 15, 4, 16, 5, 3,
+                             2, 14, 3, 1, 2, 14, 3, 15, 0, 12, 1, 13, 2, 0, 1, 13, 0, 12, 10, 11, 0, 12, 1, 13};
+
+// air: the 9 on-air bytes (each byte is sent LSB first). A frame with an uncorrectable c0 is decoded as a lost frame
+void dstar_decode(blip25_decoder *dec, const uint8_t air[9], int16_t pcm[160])
+{
+    uint32_t c[4] = {0, 0, 0, 0};
+    for (int j = 0; j < 72; j++) c[DSTAR_W[j]] |= (uint32_t)((air[j >> 3] >> (j & 7)) & 1) << DSTAR_X[j];
+    uint8_t d[49], serial[48];
+    int e = blip25_fec_codewords(c, d, nullptr);
+    if (e < 0) {
+        blip25_decode_lost(dec, pcm);
+        return;
+    }
+    for (int i = 0, n = 0; i < 49; i++)
+        if (i != 24) serial[n++] = d[i];
+    blip25_decode_ambeplus2400(dec, serial, e, pcm);
+}
 
 void voc_hook(c55::Cpu &cpu, uint32_t addr)
 {
@@ -421,7 +447,9 @@ extern "C" const char *r30dsp_init(const char *bin, const char *dis, const char 
     if (!getenv("DSP_VOCODER") || !atoi(getenv("DSP_VOCODER"))) {
         c55::Insn *e = b.cpu.insn_at(VOC_ENTRY), *r = b.cpu.insn_at(VOC_SYNTH_RET);
         if (e && r && e->text.find("PSH T2") != std::string::npos && r->text.find("*(#020000h)") != std::string::npos) {
-            voc = dstar_new();
+            static blip25_decoder dec;
+            blip25_init(&dec);
+            voc = &dec;
             b.cpu.set_hook(VOC_ENTRY, dsp_hook, &b);
             b.cpu.set_hook(VOC_SYNTH_RET, dsp_hook, &b);
         } else {

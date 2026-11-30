@@ -23,7 +23,7 @@ DSP（TI TMS320C5517）は C55x 命令セットシミュレーター（c55sim）
 | `src/rf_test.py` | 受信系の自動試験 |
 | `src/mk*.py`、`src/siggen.py`、`src/lcd.py`、`src/rxdis.py` | 道具: 試験信号と EEPROM の作成、DSP の逆アセンブルリストの作成（`mkcoff.py`）、LCD の PNG 化、CPU の逆アセンブル |
 | `src/patches/` | sim/rx の `mem.c` `rx.c` `reg.c` へのパッチ |
-| `third_party/` | 同梱の音声デコーダ（mbelib、ambe2-c） |
+| `third_party/` | 同梱の音声デコーダ（ambe2-c） |
 
 ファイルごとの役割は [docs/internals_ja.md](docs/internals_ja.md#ソースの構成) にあります。
 
@@ -95,10 +95,10 @@ uv run --with numpy python src/rf_test.py
 
 このプロジェクトは nikachu2012 氏の [DJ-X100 エミュレーター](https://github.com/nikachu2012/djx100_emulator) をもとに作ったもので、基礎の多くをそこから引き継いでいます。作者に深く感謝します。
 
-- C55x シミュレーター（`src/c55/c55sim.*`）、信号の生成（`src/siggen.py`）、DSP の逆アセンブルリストの作成（`src/mkcoff.py`、`src/bootimg.py`）、同梱の ambe2-c（`third_party/ambe2-c`）は、DJ-X100 エミュレーターから取り込みました。mbelib による D-STAR の復号（`third_party/mbelib`）は、そのフォークから取り込みました。
+- C55x シミュレーター（`src/c55/c55sim.*`）、信号の生成（`src/siggen.py`）、DSP の逆アセンブルリストの作成（`src/mkcoff.py`、`src/bootimg.py`）、同梱の ambe2-c（`third_party/ambe2-c`）は、DJ-X100 エミュレーターから取り込みました。D-STAR の音声を ambe2-c で復号する方法も、DJ-X100 エミュレーターにならっています。
 - 全体の設計も DJ-X100 エミュレーターの考え方に従っています（受信部のレベルモデル、ファームの処理の層で受け渡す PC リンク、高速経路、DSP の別スレッド実行と待ちループの畳み込み）。
 
-GNU binutils-gdb（RX シミュレーター `sim/rx`）、[mbelib](https://github.com/szechyjs/mbelib)、[DSD](https://github.com/szechyjs/dsd)、ambe2-c も利用しています。
+GNU binutils-gdb（RX シミュレーター `sim/rx`）、[DSD](https://github.com/szechyjs/dsd)、ambe2-c も利用しています。
 
 ## ライセンス
 
@@ -107,7 +107,7 @@ GNU binutils-gdb（RX シミュレーター `sim/rx`）、[mbelib](https://githu
 | 全体（下の取り込み分を除く） | このプロジェクト | GPL-3.0-or-later（`LICENSE`） |
 | `src/patches/`（sim/rx への変更）と、ビルド時に取り込む GDB の sim/rx | GNU binutils-gdb、Free Software Foundation | GPL-3.0-or-later |
 | `src/c55/c55sim.*`、`src/siggen.py`、`src/mkcoff.py`、`src/bootimg.py` | DJ-X100 エミュレーター（djx100_emulator）から写したもの。`c55sim` は変更あり | GPL-3.0-or-later |
-| `third_party/mbelib` | mbelib（D-STAR の 3600x2400 のみ。`third_party/mbelib/VENDORED.md`） | ISC |
+| `src/c55/r30dsp.cpp` と `src/siggen.py` にある D-STAR 音声のインターリーブ表 | DSD（`dstar_const.h`） | ISC |
 | `third_party/ambe2-c` | ambe2-c（`third_party/ambe2-c/VENDORED.md`） | MIT |
 
 ## 免責事項

@@ -26,7 +26,7 @@ and does not cover how to obtain it (see "Input images" below).
 | `src/rf_test.py`                                            | Automated tests of the receive path                                                                                                          |
 | `src/mk*.py`, `src/siggen.py`, `src/lcd.py`, `src/rxdis.py` | Tools: test signals and EEPROM images, DSP disassembly listing (`mkcoff.py`), LCD to PNG, CPU disassembly                                    |
 | `src/patches/`                                              | Patches to `mem.c`, `rx.c` and `reg.c` of sim/rx                                                                                             |
-| `third_party/`                                              | Vendored voice decoders (mbelib, ambe2-c)                                                                                                    |
+| `third_party/`                                              | Vendored voice decoder (ambe2-c)                                                                                                             |
 
 
 The role of each file is listed in [docs/internals.md](docs/internals.md#source-files).
@@ -101,10 +101,10 @@ uv run --with numpy python src/rf_test.py
 
 This project grew out of the [DJ-X100 emulator](https://github.com/nikachu2012/djx100_emulator) by nikachu2012 and owes most of its foundations to it. Many thanks to its author.
 
-- The C55x simulator (`src/c55/c55sim.*`), the signal generator (`src/siggen.py`), the DSP listing tools (`src/mkcoff.py`, `src/bootimg.py`) and the vendored ambe2-c decoder (`third_party/ambe2-c`) are taken from it. The mbelib-based D-STAR decoder (`third_party/mbelib`) comes from a fork of it.
+- The C55x simulator (`src/c55/c55sim.*`), the signal generator (`src/siggen.py`), the DSP listing tools (`src/mkcoff.py`, `src/bootimg.py`) and the vendored ambe2-c decoder (`third_party/ambe2-c`) are taken from it. D-STAR voice is decoded with ambe2-c the way it does.
 - The overall design follows it: the level model of the receiver, the PC link handled at the level of the firmware, the fast paths, and the DSP thread with idle-loop skipping.
 
-It also stands on GNU binutils-gdb (the RX simulator `sim/rx`), [mbelib](https://github.com/szechyjs/mbelib), [DSD](https://github.com/szechyjs/dsd) and ambe2-c. Thanks to their authors.
+It also stands on GNU binutils-gdb (the RX simulator `sim/rx`), [DSD](https://github.com/szechyjs/dsd) and ambe2-c. Thanks to their authors.
 
 ## License
 
@@ -114,7 +114,7 @@ It also stands on GNU binutils-gdb (the RX simulator `sim/rx`), [mbelib](https:/
 | Everything (except the vendored parts below)                                  | This project                                                                   | GPL-3.0-or-later (`LICENSE`) |
 | `src/patches/` (changes to sim/rx) and the GDB sim/rx pulled in at build time | GNU binutils-gdb, Free Software Foundation                                     | GPL-3.0-or-later             |
 | `src/c55/c55sim.*`, `src/siggen.py`, `src/mkcoff.py`, `src/bootimg.py`        | Copied from the DJ-X100 emulator (djx100\_emulator); `c55sim` is modified      | GPL-3.0-or-later             |
-| `third_party/mbelib`                                                          | mbelib (only the 3600x2400 part, for D-STAR; `third_party/mbelib/VENDORED.md`) | ISC                          |
+| D-STAR voice interleave table in `src/c55/r30dsp.cpp` and `src/siggen.py`     | DSD (`dstar_const.h`)                                                          | ISC                          |
 | `third_party/ambe2-c`                                                         | ambe2-c (`third_party/ambe2-c/VENDORED.md`)                                    | MIT                          |
 
 ## Disclaimer

@@ -337,12 +337,12 @@ def _golay2312(u):                                          # bits 22..11 are th
     return (u << 11) | p
 
 
-# Voice bits of the silence frame (9E8D3288261A3F61E8 on the air), in the order of mbelib's ambe_d[49]
+# Voice bits of the silence frame (9E8D3288261A3F61E8 on the air), in ambe_d[49] order (common to mbelib / DSD / ambe2-c)
 DSTAR_SILENCE = [int(c) for c in '1111100001010100101010100100111011110100000001010']
 
 
 def dstar_voice_frame(d):
-    """Voice bits d (in the order of mbelib's ambe_d[49]; b0 = d0-5,48, gain b2 = d6-9,42,43) -> the 9 on-air bytes with the FEC 1200"""
+    """Voice bits d (in ambe_d[49] order; b0 = d0-5,48, gain b2 = d6-9,42,43) -> the 9 on-air bytes with the FEC 1200"""
     u0 = int(''.join(map(str, d[0:12])), 2)
     u1 = int(''.join(map(str, d[12:24])), 2)
     c0, c1 = _golay2312(u0), _golay2312(u1)

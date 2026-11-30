@@ -30,7 +30,7 @@ English | [日本語](internals_ja.md)
 | `src/siggen.py` | Signal generators for the digital modes (from the DJ-X100 emulator) |
 | `src/mkcoff.py`, `src/bootimg.py` | DSP disassembly listing with TI's `dis55`, DSP boot image parser (from the DJ-X100 emulator) |
 | `src/lcd.py`, `src/rxdis.py` | LCD frame buffer to PNG, CPU disassembly with `rx-elf-objdump` |
-| `third_party/` | Voice decoders: mbelib (D-STAR) and ambe2-c (AMBE+2) |
+| `third_party/` | Voice decoder: ambe2-c (D-STAR, AMBE+2) |
 
 "Chain 0" and "chain 1" in the code and the documents are the two receive chains of the radio.
 
@@ -72,7 +72,7 @@ English | [日本語](internals_ja.md)
 - **DSP**: the DSP image runs on c55sim in its own thread, following the CPU time and synchronizing at SPI exchanges. The idle super
   loop is skipped up to the next event. `DSP_THREAD=0` / `DSP_NOPOLL=1` turn these off.
 - **Voice decoding**: the synthesis stage of the DSP's vocoder does not produce speech in c55sim, so its output is replaced by
-  mbelib (D-STAR) and ambe2-c (AMBE+2: DCR etc.). Bit capture, error correction and the audio path after the synthesis still run as
+  ambe2-c (D-STAR: AMBE+ 2400 bps; AMBE+2: DCR etc.). Bit capture, error correction and the audio path after the synthesis still run as
   firmware. DCR scrambling (EC) is handled; a call the DSP reports as not scrambled (status flag without 0x20 / 0x80) plays as is even when an EC is set.
 - **Power**: the firmware powers the radio off (power key held) by entering deep software standby (SBYCR.SSBY and DPSBYCR.DPSBY,
   then WAIT). Waking up resets the MCU and boots again, so rxemu ends the run there with the EEPROM saved, and powering on is a new

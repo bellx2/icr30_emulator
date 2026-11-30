@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 - 2026-11-30
+
+- D-STAR: the voice is decoded with ambe2-c instead of mbelib, as in the DJ-X100 emulator. The pitch is now right (a 169.0 Hz test frame comes out at 169.1 Hz; it was 164.6 Hz), and the voice is about 7.5 dB quieter. `third_party/mbelib` is removed.
+- Tests: `rf_test.py` also checks the pitch of the decoded D-STAR voice, and no longer counts windows past the end of the audio as silence between calls.
+
 ## 0.3.0 - 2026-11-29
 
 - Firmware update: the code flash erase / program (FACI) and the software reset are emulated, so the radio's own update from the SD card works. `-F FILE` (GUI: `--flash`) keeps the code flash in a file so the update persists; the GUI restarts the emulator after the update's reset.
